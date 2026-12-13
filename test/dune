@@ -4,4 +4,5 @@
 
 (cram
  (deps
-  (package aoc-2026)))
+  (package aoc-2026)
+  (glob_files *.txt)))
