@@ -1,1 +1,35 @@
-let () = print_endline "Hello, World!"
+let usage = "aoc-2026 -d <day> -p <part>"
+
+let days : (string * (module Aoc_2026.Sig.Day)) list =
+  [ ("1", (module Aoc_2026.Day01)) ]
+
+let day_chosen = ref "1"
+let set_day_chosen x = day_chosen := x
+let part_chosen = ref "1"
+let set_part_chosen x = part_chosen := x
+
+let speclist =
+  Arg.align
+    [
+      ("-d", Arg.Symbol (List.map fst days, set_day_chosen), "Day to run");
+      ("-p", Arg.Symbol ([ "1"; "2" ], set_part_chosen), "Part of day");
+    ]
+
+let input_files = ref []
+let rest_fun filename = input_files := !input_files @ [ filename ]
+
+let () =
+  Arg.parse speclist rest_fun usage;
+  if List.is_empty !input_files then input_files := [ "/dev/stdin" ];
+  let (module Chosen_day) = List.assoc !day_chosen days in
+  !input_files
+  |> List.iter (fun filename ->
+      CCIO.with_in filename (fun in_ch ->
+          let lines = CCIO.read_lines_iter in_ch in
+          let parsed = Chosen_day.parse lines in
+          parsed
+          |>
+          match !part_chosen with
+          | "1" -> Chosen_day.part_1
+          | "2" -> Chosen_day.part_2
+          | _ -> invalid_arg "wrong part"))

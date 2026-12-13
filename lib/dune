@@ -1,2 +1,7 @@
+(include_subdirs qualified)
+
 (library
- (name aoc_2026))
+ (name aoc_2026)
+ (libraries containers containers-data iter)
+ (preprocess
+  (pps ppx_expect ppx_deriving.show ppx_deriving.eq ppx_deriving.ord)))
