@@ -12,6 +12,10 @@ bug-reports: "https://github.com/username/reponame/issues"
 depends: [
   "dune" {>= "3.24"}
   "ocaml"
+  "containers"
+  "containers-data"
+  "iter"
+  "ppx_deriving"
   "odoc" {with-doc}
 ]
 build: [

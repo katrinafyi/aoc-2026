@@ -1,7 +1,11 @@
 let usage = "aoc-2026 -d <day> -p <part>"
 
 let days : (string * (module Aoc_2026.Sig.Day)) list =
-  [ ("1", (module Aoc_2026.Day01)); ("2", (module Aoc_2026.Day02)) ]
+  [
+    ("1", (module Aoc_2026.Day01));
+    ("2", (module Aoc_2026.Day02));
+    ("3", (module Aoc_2026.Day03));
+  ]
 
 let day_chosen = ref []
 let set_day_chosen x = day_chosen := !day_chosen @ [ x ]
