@@ -1,7 +1,7 @@
 let usage = "aoc-2026 -d <day> -p <part>"
 
 let days : (string * (module Aoc_2026.Sig.Day)) list =
-  [ ("1", (module Aoc_2026.Day01)) ]
+  [ ("1", (module Aoc_2026.Day01)); ("2", (module Aoc_2026.Day02)) ]
 
 let day_chosen = ref []
 let set_day_chosen x = day_chosen := !day_chosen @ [ x ]
@@ -18,18 +18,22 @@ let speclist =
 let input_files = ref []
 let rest_fun filename = input_files := !input_files @ [ filename ]
 
+let read_lines_of_filename =
+  CCCache.with_cache (CCCache.unbounded ~eq:CCEqual.poly 1) (fun filename ->
+      CCIO.with_in filename (fun in_ch ->
+          CCIO.read_lines_iter in_ch |> Iter.persistent))
+
 let run ~day ~part filename =
   Printf.printf "running day %s, part %s with %s...\n" day part filename;
   let (module Chosen_day) = List.assoc day days in
-  CCIO.with_in filename (fun in_ch ->
-      let lines = CCIO.read_lines_iter in_ch in
-      let parsed = Chosen_day.parse lines in
-      parsed
-      |>
-      match part with
-      | "1" -> Chosen_day.part_1
-      | "2" -> Chosen_day.part_2
-      | _ -> invalid_arg "wrong part")
+  let lines = read_lines_of_filename filename in
+  let parsed = Chosen_day.parse lines in
+  parsed
+  |>
+  match part with
+  | "1" -> Chosen_day.part_1
+  | "2" -> Chosen_day.part_2
+  | _ -> invalid_arg "wrong part"
 
 let () =
   Arg.parse speclist rest_fun usage;
