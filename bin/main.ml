@@ -18,18 +18,20 @@ let speclist =
 let input_files = ref []
 let rest_fun filename = input_files := !input_files @ [ filename ]
 
+let run ~day ~part filename =
+  Printf.printf "running day %s, part %s with %s...\n" day part filename;
+  let (module Chosen_day) = List.assoc !day_chosen days in
+  CCIO.with_in filename (fun in_ch ->
+      let lines = CCIO.read_lines_iter in_ch in
+      let parsed = Chosen_day.parse lines in
+      parsed
+      |>
+      match !part_chosen with
+      | "1" -> Chosen_day.part_1
+      | "2" -> Chosen_day.part_2
+      | _ -> invalid_arg "wrong part")
+
 let () =
   Arg.parse speclist rest_fun usage;
   if List.is_empty !input_files then input_files := [ "/dev/stdin" ];
-  let (module Chosen_day) = List.assoc !day_chosen days in
-  !input_files
-  |> List.iter (fun filename ->
-      CCIO.with_in filename (fun in_ch ->
-          let lines = CCIO.read_lines_iter in_ch in
-          let parsed = Chosen_day.parse lines in
-          parsed
-          |>
-          match !part_chosen with
-          | "1" -> Chosen_day.part_1
-          | "2" -> Chosen_day.part_2
-          | _ -> invalid_arg "wrong part"))
+  !input_files |> List.iter (run ~day:!day_chosen ~part:!part_chosen)

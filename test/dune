@@ -1,3 +1,7 @@
 (test
  (name test_aoc_2026)
  (libraries aoc_2026))
+
+(cram
+ (deps
+  (package aoc-2026)))
