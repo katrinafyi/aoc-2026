@@ -19,7 +19,11 @@
  (name aoc-2026)
  (synopsis "A short synopsis")
  (description "A longer description")
- (depends ocaml)
+ (depends ocaml
+          containers
+          containers-data
+          iter
+          ppx_deriving)
  (tags
   ("add topics" "to describe" your project)))
 
