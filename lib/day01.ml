@@ -12,7 +12,7 @@ let both order inp =
     |> Hashtbl.of_iter_with ~f:(Fun.const Int.add)
   in
 
-  let cmp =
+  let cmp (type a) : (a * int) Ord.t =
     Ord.map Pair.snd Ord.int
     |> match order with `Least_common -> Fun.id | `Most_common -> Ord.opp
   in
