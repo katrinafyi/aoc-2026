@@ -2,10 +2,8 @@ open Containers
 open Fun.Infix
 
 module IntPair = struct
-  type t = int * int [@@deriving show]
+  type t = int * int [@@deriving show, eq, ord]
 
-  let equal = CCEqual.(pair int int)
-  let compare = CCOrd.(pair int int)
   let add = Pair.map2 Int.add Int.add
   let sub = Pair.map2 Int.sub Int.sub
   let rotate_right (dr, dc) = (dc, -dr)
@@ -26,18 +24,16 @@ let parse =
 let has_square ~allow_rotation ~grid a b =
   let offset = IntPair.sub a b |> IntPair.rotate_right in
 
-  let rotation_ok =
-    if allow_rotation then true else fst offset = 0 || snd offset = 0
-  in
+  let rotation_correct = allow_rotation || fst offset = 0 || snd offset = 0 in
 
-  let coords =
-    Grid.of_list [ a; b; IntPair.add a offset; IntPair.add b offset ]
-  in
+  let coords = Grid.of_list [ a; b ] in
+  let coords = Grid.union coords (Grid.map (IntPair.add offset) coords) in
   Option.return_if
-    (rotation_ok && (not (IntPair.equal a b)) && Grid.subset coords grid)
+    (rotation_correct && Grid.cardinal coords = 4 && Grid.subset coords grid)
     coords
 
 let both allow_rotation inp =
+  (* we need to iterate all pairs to handle both possible flips *)
   Iter.product (Grid.to_iter inp) (Grid.to_iter inp)
   |> Iter.filter_map (Fun.uncurry (has_square ~allow_rotation ~grid:inp))
   |> Iter.sort_uniq ~cmp:Grid.compare
