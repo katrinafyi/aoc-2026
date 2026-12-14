@@ -48,26 +48,47 @@ let part_1 inp =
     |> List.filter_map (fun (k, succs) ->
         Option.return_if (List.length succs = 2) k)
   in
+  print_endline "corners:";
+  List.iter print_endline corners;
+  print_endline "soln:";
   triangulate adj corners (fun _ ds -> List.for_all (Int.equal (List.hd ds)) ds)
   |> Option.get |> fst |> print_endline
 
-let part_2 inp =
+let rec part_2 inp =
   let adj = adjmap_of_edges inp in
 
-  let known = [ ("1", (47, 30)); ("2", (29, 59)); ("3", (56, 35)) ]
-  and needle = "2026" in
-  (* let known = [ ("1", (11, 20)); ("2", (10, 22)); ("3", (12, 20)) ] *)
-  (* and needle = "7" in *)
-
-  let dists_from_known =
-    triangulate adj (List.map fst known) (fun id _ -> String.equal id needle)
-    |> Option.get |> snd
+  let known =
+    [
+      ("1", (47, 30));
+      ("2", (29, 59));
+      ("3", (56, 35));
+      ("1099", (57, 58));
+      ("1182", (51, 35));
+      ("527", (34, 29));
+    ]
   in
-  print_endline ([%derive.show: int list] dists_from_known);
 
-  List.combine (List.map snd known) dists_from_known
-  |> List.map (fun (base, d) ->
-      Lib.IntPair.(iter_with_manhattan_dist d |> Iter.map (add base))
-      |> Lib.Grid.of_iter)
-  |> List.reduce_exn Lib.Grid.inter
-  |> Lib.Grid.iter (Lib.IntPair.show %> print_endline)
+  Iter.singleton "2026"
+  |> Iter.iter (fun needle ->
+      (* let known = [ ("1", (11, 20)); ("2", (10, 22)); ("3", (12, 20)) ] *)
+      (* and needle = "7" in *)
+      let dists_from_known =
+        triangulate adj (List.map fst known) (fun id _ ->
+            String.equal id needle)
+        |> Option.get |> snd
+      in
+      print_endline ([%derive.show: int list] dists_from_known);
+
+      let candidate_coords =
+        List.combine (List.map snd known) dists_from_known
+        |> List.map (fun (base, d) ->
+            Lib.IntPair.(iter_with_manhattan_dist d |> Iter.map (add base))
+            |> Lib.Grid.of_iter)
+        |> List.reduce_exn Lib.Grid.inter
+      in
+      if Lib.Grid.cardinal candidate_coords = 1 then begin
+        Printf.printf "(%S, " needle;
+        Lib.Grid.iter (Lib.IntPair.show %> print_string) candidate_coords;
+        print_endline ")"
+      end
+      else ())
