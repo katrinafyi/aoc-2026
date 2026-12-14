@@ -7,8 +7,7 @@ module Button = struct
     | Div of int
     | Append of int
     | Replace of char * char
-    | Octal
-    | Backspace
+    | Oct
   [@@deriving eq, show, ord]
 
   let of_string s =
@@ -22,8 +21,8 @@ module Button = struct
     in
     let char n = string_of_int n |> Fun.flip String.get 0 in
     match (non_digits, operands) with
-    | "oct", [] -> Octal
-    | "bksp", [] -> Backspace
+    | "oct", [] -> Oct
+    | "bksp", [] -> Div 10
     | "*", [ x ] -> Mul x
     | "/", [ x ] -> Div x
     | "->", [ a; b ] -> Replace (char a, char b)
@@ -38,8 +37,7 @@ module Button = struct
         string_of_int
         %> String.map (fun c -> if Char.equal c x1 then x2 else c)
         %> int_of_string
-    | Octal -> Printf.sprintf "%o" %> int_of_string
-    | Backspace -> Fun.flip Int.div 10
+    | Oct -> Printf.sprintf "%o" %> int_of_string
 end
 
 type t = Button.t list
@@ -49,24 +47,23 @@ let parse =
   %> List.of_iter
 
 let button_tree buttons ?(filter = Fun.const true) : int CCKTree.t =
-  let rec button_tree_inner n : _ CCKTree.t list =
+  let rec inner n : _ CCKTree.t list =
     buttons
-    |> Iter.map (fun b () ->
+    |> List.map (fun b () ->
         let n = Button.apply b n in
-        if filter n then `Node (n, button_tree_inner n) else `Nil)
-    |> Iter.to_list
+        if filter n then `Node (n, inner n) else `Nil)
   in
-  CCKTree.node 0 (button_tree_inner 0)
+  CCKTree.node 0 (inner 0)
 
 let sum_of_unique =
   Iter.sort_uniq ~cmp:Int.compare %> Iter.sum %> Printf.printf "%d\n"
 
 let part_1 inp =
-  button_tree (List.to_iter inp)
+  button_tree inp
   |> CCKTree.cut_depth 4 (* +1 due to root level *)
   |> Fun.flip CCKTree.iter |> sum_of_unique
 
 let part_2 inp =
   let pset = CCKTree.set_of_cmp ~cmp:Int.compare () in
-  button_tree (List.to_iter inp) ~filter:(fun n -> n < 10_000)
+  button_tree inp ~filter:(fun n -> n < 10_000)
   |> CCKTree.bfs ~pset |> Seq.to_iter |> sum_of_unique
