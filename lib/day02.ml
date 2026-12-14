@@ -9,14 +9,6 @@ let parse =
 
 let pattern = Seq.cycle (Seq.of_list [ R; O; Y; G; B; V ])
 
-let seq_take_drop_while f =
-  let rec go taken xs : _ list * _ Seq.t =
-    match xs () with
-    | Seq.Cons (x, rest) when f x -> go (x :: taken) rest
-    | rest -> (List.rev taken, fun () -> rest)
-  in
-  go []
-
 let both inp =
   let tape, passed_lengths =
     List.fold_left_map

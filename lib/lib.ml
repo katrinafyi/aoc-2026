@@ -22,6 +22,14 @@ let colour_of_char = function
   | 'v' -> Some V
   | _ -> None
 
+let seq_take_drop_while f =
+  let rec go taken xs : _ list * _ Seq.t =
+    match xs () with
+    | Seq.Cons (x, rest) when f x -> go (x :: taken) rest
+    | rest -> (List.rev taken, fun () -> rest)
+  in
+  go []
+
 let iter_fold_result (f : 'acc -> 'a -> ('b, 'err) result) acc it :
     ('acc, 'err) result =
   Fun.with_return (fun return ->
