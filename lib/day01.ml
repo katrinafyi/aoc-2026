@@ -6,11 +6,7 @@ type t = int list
 let parse = Iter.filter_map Int.of_string %> Iter.to_list
 
 let both order inp =
-  let counts =
-    List.to_iter inp
-    |> Iter.map (Fun.flip Pair.make 1)
-    |> Hashtbl.of_iter_with ~f:(Fun.const Int.add)
-  in
+  let counts = List.to_iter inp |> Iter.count |> Hashtbl.of_iter in
 
   let cmp (type a) : (a * int) Ord.t =
     Ord.map Pair.snd Ord.int
