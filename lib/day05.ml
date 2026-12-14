@@ -31,15 +31,15 @@ module Button = struct
     | _ -> invalid_arg "Button.of_string"
 
   let apply = function
-    | Mul x -> Z.mul (Z.of_int x)
-    | Div x -> Fun.flip Z.div (Z.of_int x)
-    | Append x -> fun y -> Z.((~$10 * y) + ~$x)
+    | Mul x -> Int.mul x
+    | Div x -> Fun.flip Int.div x
+    | Append x -> fun y -> (10 * y) + x
     | Replace (x1, x2) ->
-        Z.to_string
+        string_of_int
         %> String.map (fun c -> if Char.equal c x1 then x2 else c)
-        %> Z.of_string_base 10
-    | Octal -> Z.format "%o" %> Z.of_string_base 10
-    | Backspace -> Fun.flip Z.div (Z.of_int 10)
+        %> int_of_string
+    | Octal -> Printf.sprintf "%o" %> int_of_string
+    | Backspace -> Fun.flip Int.div 10
 end
 
 type t = Button.t list
@@ -48,7 +48,7 @@ let parse =
   Iter.flat_map_l (String.split_on_char ' ' %> List.map Button.of_string)
   %> List.of_iter
 
-let button_tree buttons ?(filter = Fun.const true) : Z.t CCKTree.t =
+let button_tree buttons ?(filter = Fun.const true) : int CCKTree.t =
   let rec button_tree_inner n : _ CCKTree.t list =
     buttons
     |> Iter.map (fun b () ->
@@ -56,11 +56,10 @@ let button_tree buttons ?(filter = Fun.const true) : Z.t CCKTree.t =
         if filter n then `Node (n, button_tree_inner n) else `Nil)
     |> Iter.to_list
   in
-  CCKTree.node Z.zero (button_tree_inner Z.zero)
+  CCKTree.node 0 (button_tree_inner 0)
 
 let sum_of_unique =
-  Iter.sort_uniq ~cmp:Z.compare
-  %> Iter.fold Z.add Z.zero %> Z.to_string %> print_endline
+  Iter.sort_uniq ~cmp:Int.compare %> Iter.sum %> Printf.printf "%d\n"
 
 let part_1 inp =
   button_tree (List.to_iter inp)
@@ -68,6 +67,6 @@ let part_1 inp =
   |> Fun.flip CCKTree.iter |> sum_of_unique
 
 let part_2 inp =
-  let pset = CCKTree.set_of_cmp ~cmp:Z.compare () in
-  button_tree (List.to_iter inp) ~filter:(fun n -> Z.(lt n ~$10_000))
+  let pset = CCKTree.set_of_cmp ~cmp:Int.compare () in
+  button_tree (List.to_iter inp) ~filter:(fun n -> n < 10_000)
   |> CCKTree.bfs ~pset |> Seq.to_iter |> sum_of_unique
