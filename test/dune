@@ -6,3 +6,22 @@
  (deps
   (package aoc-2026)
   (glob_files *.txt)))
+
+(rule
+ (mode promote)
+ (targets
+  d1.txt
+  d2.txt
+  d3.txt
+  d4.txt
+  d5.txt
+  d6.txt
+  d7.txt
+  d8.txt
+  d9.txt
+  d10.txt
+  d11.txt
+  d12.txt)
+ (action
+  (bash
+   "set -x; for d in %{targets}; do num=$(echo $d | tr -c -d [:digit:]) ; curl -o $d https://adventofcode.com/2026/day/$num/input -b session=%{read:../cookie.txt} done")))
