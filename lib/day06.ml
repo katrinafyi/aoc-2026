@@ -23,7 +23,7 @@ let ktree_of_adj adj pos : _ CCKTree.t =
   in
   CCKTree.node pos (inner pos)
 
-let single_source_shortest_path =
+let single_source_shortest_path : _ CCKTree.t -> (_, int) Hashtbl.t =
   let pset = CCKTree.set_of_cmp ~cmp:CCOrd.(map fst string) () in
   Lib.ktree_scan (fun (_, d) x -> (x, d + 1)) ("", -1)
   %> CCKTree.bfs ~pset %> Seq.to_iter %> Hashtbl.of_iter
@@ -77,7 +77,7 @@ let rec part_2 adj =
     known |> List.map (Pair.map_snd Lib.Grid.singleton) |> Hashtbl.of_list
   in
   Iter.iterate (extend_known_points adj) (known, Lib.StringSet.empty)
-  |> Iter.find_map (fun (known, seen) ->
+  |> Iter.find_map (fun (known, _) ->
       Hashtbl.find_opt known needle
       |> Option.filter (Lib.Grid.cardinal %> ( = ) 1)
       |> Option.flat_map Lib.Grid.min_elt_opt)
