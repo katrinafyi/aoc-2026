@@ -23,16 +23,17 @@ let ktree_of_adj adj pos : _ CCKTree.t =
   in
   CCKTree.node pos (inner pos)
 
-let single_source_shortest_path : _ CCKTree.t -> (_, int) Hashtbl.t =
+let single_source_shortest_path : _ CCKTree.t -> (_ * int) Iter.t =
   let pset = CCKTree.set_of_cmp ~cmp:CCOrd.(map fst string) () in
   Lib.ktree_scan (fun (_, d) x -> (x, d + 1)) ("", -1)
-  %> CCKTree.bfs ~pset %> Seq.to_iter %> Hashtbl.of_iter
+  %> CCKTree.bfs ~pset %> Seq.to_iter
 
 let n_source_shortest_path ktrees =
-  let distances = ktrees |> List.map single_source_shortest_path in
-  Hashtbl.keys (List.hd distances)
-  |> Iter.map (fun pos ->
-      (pos, distances |> List.map (Fun.flip Hashtbl.find pos)))
+  let dists =
+    ktrees |> List.map (single_source_shortest_path %> Hashtbl.of_iter)
+  in
+  Hashtbl.keys (List.hd dists)
+  |> Iter.map (fun pos -> (pos, dists |> List.map (Fun.flip Hashtbl.find pos)))
   |> Hashtbl.of_iter
 
 let part_1 adj =
@@ -67,8 +68,6 @@ let extend_known_points adj (known, seen) =
   in
 
   single_source_shortest_path (ktree_of_adj (Hashtbl.find adj) base)
-  |> Hashtbl.to_iter
-  |> Iter.sort ~cmp:CCOrd.(map snd int)
   |> Iter.map (fun (pos, d) -> (pos, make_positions_with_dist d))
   |> Hashtbl.add_iter_with ~f:(fun _ -> Lib.Grid.inter) known;
   (known, Lib.StringSet.add base seen)
