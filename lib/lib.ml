@@ -9,7 +9,13 @@ module IntPair = struct
   let rotate_right (dr, dc) = (dc, -dr)
 end
 
-module Grid = Set.Make (IntPair)
+module Grid : sig
+  type elt = IntPair.t
+  (** @canonical Aoc_2026.Lib.IntPair.t *)
+
+  include Set.S with type t = Set.Make(IntPair).t and type elt := elt
+end =
+  Set.Make (IntPair)
 
 type colour = O | Y | G | B | V | R [@@deriving show, eq, ord]
 
