@@ -6,7 +6,7 @@ type t = Lib.colour option list list
 let parse =
   Iter.map
     (Iter.of_str
-    %> Iter.filter (String.contains "roygbv?")
+    %> Iter.filter (Fun.or_pred (Char.equal '?') Char.is_lowercase_ascii)
     %> Iter.map Lib.colour_of_char
     %> Iter.to_list)
   %> Iter.to_list
