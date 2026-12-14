@@ -9,7 +9,6 @@ module Button = struct
     | Replace of char * char
     | Octal
     | Backspace
-    | Noop
   [@@deriving eq, show, ord]
 
   let of_string s =
@@ -41,52 +40,35 @@ module Button = struct
         %> Z.of_string_base 10
     | Octal -> Z.format "%o" %> Z.of_string_base 10
     | Backspace -> Fun.flip Z.div (Z.of_int 10)
-    | Noop -> Fun.id
 end
 
-module ButtonSet = Set.Make (Button)
-
-type t = ButtonSet.t
+type t = Button.t list
 
 let parse =
   Iter.flat_map_l (String.split_on_char ' ' %> List.map Button.of_string)
-  %> ButtonSet.of_iter
+  %> List.of_iter
 
-let button_tree buttons : Button.t CCKTree.t =
-  let rec button_tree_inner () : Button.t CCKTree.t list =
+let button_tree buttons ?(filter = Fun.const true) : Z.t CCKTree.t =
+  let rec button_tree_inner n : _ CCKTree.t list =
     buttons
-    |> Iter.map (fun b () -> `Node (b, button_tree_inner ()))
+    |> Iter.map (fun b () ->
+        let n = Button.apply b n in
+        if filter n then `Node (n, button_tree_inner n) else `Nil)
     |> Iter.to_list
   in
-  CCKTree.node Button.Noop (button_tree_inner ())
+  CCKTree.node Z.zero (button_tree_inner Z.zero)
 
-let rec ktree_scan (f : 'acc -> 'a -> 'acc) acc (tree : 'a CCKTree.t) :
-    'acc CCKTree.t =
- fun () ->
-  match tree () with
-  | `Nil -> `Nil
-  | `Node (x, children) ->
-      let acc = f acc x in
-      `Node (acc, List.map (ktree_scan f acc) children)
-
-let part_1 inp =
-  button_tree (ButtonSet.to_iter inp)
-  |> CCKTree.cut_depth 4 (* +1 due to Noop level *)
-  |> ktree_scan (Fun.flip Button.apply) Z.zero
-  |> Fun.flip CCKTree.iter
+let count_of_unique it =
+  it
   |> Iter.sort_uniq ~cmp:Z.compare
   |> Iter.fold Z.add Z.zero |> Z.to_string |> print_endline
 
-module ZSet = Set.Make (Z)
-
-let last_of_iter (it : 'a Iter.t) : 'a option =
-  let last = ref None in
-  Iter.iter (fun x -> last := Some x) it;
-  !last
+let part_1 inp =
+  button_tree (List.to_iter inp)
+  |> CCKTree.cut_depth 4 (* +1 due to root level *)
+  |> Fun.flip CCKTree.iter |> count_of_unique
 
 let part_2 inp =
-  Iter.unfoldr (fun new_nums ->
-      let new_nums = ZSet.to_iter new_nums |> Iter.flat_map
-
-    )
-  (ZSet.singleton Z.zero)
+  let pset = CCKTree.set_of_cmp ~cmp:Z.compare () in
+  button_tree (List.to_iter inp) ~filter:(fun n -> Z.(lt n ~$10_000))
+  |> CCKTree.bfs ~pset |> Seq.to_iter |> count_of_unique
