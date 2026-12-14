@@ -33,8 +33,9 @@ jobs:
           ocaml-compiler: "5.4"
 
       - run: opam pin https://github.com/rsc-s/odoc/archive/350529a5edfdb560d6e24417903e07ae48022b59.tar.gz --no-action
-      - run: opam install odoc-driver
       - run: opam install . --deps-only --with-test --with-doc
+      - run: opam install .
+      - run: opam install odoc-driver
       - run: opam exec -- odoc_driver
       - uses: actions/upload-pages-artifact@v3
         with:
