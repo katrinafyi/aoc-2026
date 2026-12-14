@@ -1,17 +1,8 @@
 open Containers
 open Fun.Infix
+open Lib
 
-type colour = O | Y | G | B | V | R [@@deriving show, eq, ord]
 type t = colour list
-
-let colour_of_char = function
-  | 'r' -> Some R
-  | 'o' -> Some O
-  | 'y' -> Some Y
-  | 'g' -> Some G
-  | 'b' -> Some B
-  | 'v' -> Some V
-  | _ -> None
 
 let parse =
   Iter.flat_map Iter.of_str %> Iter.filter_map colour_of_char %> Iter.to_list

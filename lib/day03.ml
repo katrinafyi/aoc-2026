@@ -1,15 +1,6 @@
 open Containers
 open Fun.Infix
-
-module IntPair = struct
-  type t = int * int [@@deriving show, eq, ord]
-
-  let add = Pair.map2 Int.add Int.add
-  let sub = Pair.map2 Int.sub Int.sub
-  let rotate_right (dr, dc) = (dc, -dr)
-end
-
-module Grid = Set.Make (IntPair)
+open Lib
 
 type t = Grid.t
 
