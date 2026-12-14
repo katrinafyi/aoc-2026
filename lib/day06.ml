@@ -26,13 +26,14 @@ let ktree_of_adj adj pos : _ CCKTree.t =
   in
   CCKTree.node pos (inner pos)
 
-let n_source_shortest_path ktrees =
+let single_source_shortest_path ktree =
   let pset = CCKTree.set_of_cmp ~cmp:CCOrd.(map fst string) () in
-  let distances =
-    ktrees
-    |> List.map (Lib.ktree_scan (fun (_, d) x -> (x, d + 1)) ("", -1))
-    |> List.map (CCKTree.bfs ~pset %> Seq.to_iter %> Hashtbl.of_iter)
-  in
+  ktree
+  |> Lib.ktree_scan (fun (_, d) x -> (x, d + 1)) ("", -1)
+  |> CCKTree.bfs ~pset %> Seq.to_iter %> Hashtbl.of_iter
+
+let n_source_shortest_path ktrees =
+  let distances = ktrees |> List.map single_source_shortest_path in
   Hashtbl.keys (List.hd distances)
   |> Iter.map (fun pos ->
       (pos, distances |> List.map (Fun.flip Hashtbl.find pos)))
@@ -56,27 +57,24 @@ let part_1 inp =
     | _ -> None)
   |> Option.get |> print_endline
 
-let find_constrained_points adj needle known =
-  List.map fst known
-  |> List.map (ktree_of_adj (Hashtbl.find adj))
-  |> n_source_shortest_path |> Hashtbl.to_iter
+let extend_known_points adj (known, seen) =
+  let base, base_pos =
+    Hashtbl.to_iter known
+    |> Iter.filter (snd %> Lib.Grid.cardinal %> ( = ) 1)
+    |> Iter.find_pred_exn (fst %> Fun.flip Lib.StringSet.mem seen %> not)
+  in
+  let base_pos = Lib.Grid.min_elt base_pos in
+  n_source_shortest_path [ ktree_of_adj (Hashtbl.find adj) base ]
+  |> Hashtbl.to_iter
   |> Iter.map (fun (pos, dists) ->
-      let coords =
-        List.combine (List.map snd known) dists
-        |> List.map (fun (base, d) ->
-            Lib.IntPair.(iter_with_manhattan_dist d |> Iter.map (add base))
+      ( pos,
+        dists
+        |> List.map (fun d ->
+            Lib.IntPair.(iter_with_manhattan_dist d |> Iter.map (add base_pos))
             |> Lib.Grid.of_iter)
-        |> List.reduce_exn Lib.Grid.inter
-      in
-      (pos, coords))
-  |> Iter.filter_map (function
-    | pos, coords when Lib.Grid.cardinal coords = 1 ->
-        Some (pos, Lib.Grid.min_elt coords)
-    | _ -> None)
-  |> Iter.filter_mapi (fun i x ->
-      (* we only need a few extra points *)
-      Option.return_if (i < 10 || String.equal needle (fst x)) x)
-  |> Iter.to_list
+        |> List.reduce_exn Lib.Grid.inter ))
+  |> Hashtbl.add_iter_with ~f:(fun _ -> Lib.Grid.inter) known;
+  (known, Lib.StringSet.add base seen)
 
 let rec part_2 inp =
   let adj = adjmap_of_edges inp in
@@ -84,10 +82,13 @@ let rec part_2 inp =
   let known = [ ("1", (47, 30)); ("2", (29, 59)); ("3", (56, 35)) ]
   and needle = "2026" in
 
-  Iter.iterate (find_constrained_points adj needle) known
-  |> Iter.find
-       (List.find_map (function
-         | pos, coord when String.equal pos needle -> Some coord
-         | _ -> None))
+  let known =
+    known |> List.map (Pair.map_snd Lib.Grid.singleton) |> Hashtbl.of_list
+  in
+  Iter.iterate (extend_known_points adj) (known, Lib.StringSet.empty)
+  |> Iter.find_map (fun (known, seen) ->
+      Hashtbl.find_opt known needle
+      |> Option.filter (Lib.Grid.cardinal %> ( = ) 1)
+      |> Option.flat_map Lib.Grid.min_elt_opt)
   |> Option.get
   |> Lib.IntPair.pp Format.stdout

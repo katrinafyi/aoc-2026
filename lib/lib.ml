@@ -32,6 +32,7 @@ end =
   Set.Make (IntPair)
 
 module IntSet = Set.Make (Int)
+module StringSet = Set.Make (String)
 
 type colour = O | Y | G | B | V | R [@@deriving show, eq, ord]
 
