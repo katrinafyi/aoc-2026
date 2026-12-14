@@ -15,6 +15,7 @@ depends: [
   "containers"
   "containers-data"
   "iter"
+  "zarith"
   "ppx_deriving"
   "odoc" {with-doc}
 ]
