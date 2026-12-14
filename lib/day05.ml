@@ -58,17 +58,16 @@ let button_tree buttons ?(filter = Fun.const true) : Z.t CCKTree.t =
   in
   CCKTree.node Z.zero (button_tree_inner Z.zero)
 
-let count_of_unique it =
-  it
-  |> Iter.sort_uniq ~cmp:Z.compare
-  |> Iter.fold Z.add Z.zero |> Z.to_string |> print_endline
+let sum_of_unique =
+  Iter.sort_uniq ~cmp:Z.compare
+  %> Iter.fold Z.add Z.zero %> Z.to_string %> print_endline
 
 let part_1 inp =
   button_tree (List.to_iter inp)
   |> CCKTree.cut_depth 4 (* +1 due to root level *)
-  |> Fun.flip CCKTree.iter |> count_of_unique
+  |> Fun.flip CCKTree.iter |> sum_of_unique
 
 let part_2 inp =
   let pset = CCKTree.set_of_cmp ~cmp:Z.compare () in
   button_tree (List.to_iter inp) ~filter:(fun n -> Z.(lt n ~$10_000))
-  |> CCKTree.bfs ~pset |> Seq.to_iter |> count_of_unique
+  |> CCKTree.bfs ~pset |> Seq.to_iter |> sum_of_unique
