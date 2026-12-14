@@ -64,15 +64,12 @@ let extend_known_points adj (known, seen) =
     |> Iter.find_pred_exn (fst %> Fun.flip Lib.StringSet.mem seen %> not)
   in
   let base_pos = Lib.Grid.min_elt base_pos in
-  n_source_shortest_path [ ktree_of_adj (Hashtbl.find adj) base ]
+  single_source_shortest_path (ktree_of_adj (Hashtbl.find adj) base)
   |> Hashtbl.to_iter
-  |> Iter.map (fun (pos, dists) ->
+  |> Iter.map (fun (pos, d) ->
       ( pos,
-        dists
-        |> List.map (fun d ->
-            Lib.IntPair.(iter_with_manhattan_dist d |> Iter.map (add base_pos))
-            |> Lib.Grid.of_iter)
-        |> List.reduce_exn Lib.Grid.inter ))
+        Lib.IntPair.(iter_with_manhattan_dist d |> Iter.map (add base_pos))
+        |> Lib.Grid.of_iter ))
   |> Hashtbl.add_iter_with ~f:(fun _ -> Lib.Grid.inter) known;
   (known, Lib.StringSet.add base seen)
 
