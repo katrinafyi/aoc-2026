@@ -1,69 +1,51 @@
 open Containers
 open Fun.Infix
 
-module Button = struct
-  type t =
-    | Mul of int
-    | Div of int
-    | Append of int
-    | Replace of char * char
-    | Oct
-  [@@deriving eq, show, ord]
-
-  let of_string s =
-    let s = s |> String.filter (not % String.contains "[]") in
-    let non_digits = s |> String.filter (not % Char.is_digit_ascii) in
-    let operands =
-      s
-      |> String.drop_while (not % Char.is_digit_ascii)
-      |> String.split ~by:"->"
-      |> List.filter_map int_of_string_opt
-    in
-    let char n = string_of_int n |> Fun.flip String.get 0 in
-    match (non_digits, operands) with
-    | "oct", [] -> Oct
-    | "bksp", [] -> Div 10
-    | "*", [ x ] -> Mul x
-    | "/", [ x ] -> Div x
-    | "->", [ a; b ] -> Replace (char a, char b)
-    | "", [ x ] -> Append x
-    | _ -> invalid_arg "Button.of_string"
-
-  let apply = function
-    | Mul x -> Int.mul x
-    | Div x -> Fun.flip Int.div x
-    | Append x -> fun y -> (10 * y) + x
-    | Replace (x1, x2) ->
-        string_of_int
-        %> String.map (fun c -> if Char.equal c x1 then x2 else c)
-        %> int_of_string
-    | Oct -> Printf.sprintf "%o" %> int_of_string
-end
-
-type t = Button.t list
+type t = (int * int) list
 
 let parse =
-  Iter.flat_map_l (String.split_on_char ' ' %> List.map Button.of_string)
+  Iter.flat_map_l
+    (String.Split.left ~by:"-"
+    %> Option.map_or ~default:[] (fun (a, b) ->
+        String.split_on_char ',' b |> List.map int_of_string
+        |> List.map (Pair.make (int_of_string a))))
   %> List.of_iter
 
-let button_tree buttons ?(filter = Fun.const true) : int CCKTree.t =
-  let rec inner n : _ CCKTree.t list =
-    buttons
-    |> List.map (fun b () ->
-        let n = Button.apply b n in
-        if filter n then `Node (n, inner n) else `Nil)
+let adjmap_of_edges inp =
+  let edges =
+    Iter.of_list inp |> Iter.append (Iter.of_list inp |> Iter.map Pair.swap)
   in
-  CCKTree.node 0 (inner 0)
+  let adjacencies =
+    Iter.group_join_by Pair.fst (Iter.map fst edges) edges
+    |> Iter.map (Pair.map_snd (List.map snd))
+  in
+  Hashtbl.of_iter adjacencies
 
-let sum_of_unique =
-  Iter.sort_uniq ~cmp:Int.compare %> Iter.sum %> Printf.printf "%d\n"
+let ktree_of_adjmap adj pos : _ CCKTree.t =
+  let rec inner (pos, d) =
+    Hashtbl.find adj pos
+    |> List.map (fun pos () -> `Node ((pos, d + 1), inner (pos, d + 1)))
+  in
+  CCKTree.node (pos, 0) (inner (pos, 0))
+
+let triangulate adj (bases : int list) (predicate : int list -> bool) =
+  let pset = CCKTree.set_of_cmp ~cmp:CCOrd.(map fst int) () in
+  Iter.of_list bases
+  |> Iter.flat_map (ktree_of_adjmap adj %> CCKTree.bfs ~pset %> Seq.to_iter)
+  |> Iter.group_join_by Pair.fst (Hashtbl.keys adj)
+  |> Iter.find (function
+    | pos, vals when predicate (List.map snd vals) -> Some pos
+    | _ -> None)
 
 let part_1 inp =
-  button_tree inp
-  |> CCKTree.cut_depth 4 (* +1 due to root level *)
-  |> Fun.flip CCKTree.iter |> sum_of_unique
+  let adj = adjmap_of_edges inp in
+  let corners =
+    Hashtbl.to_list adj
+    |> List.filter_map (fun (k, succs) ->
+        Option.return_if (List.length succs = 2) k)
+  in
+  triangulate adj corners
+    (List.sort_uniq ~cmp:Int.compare %> List.length %> Int.equal 1)
+  |> Option.get |> Printf.printf "%d\n"
 
-let part_2 inp =
-  let pset = CCKTree.set_of_cmp ~cmp:Int.compare () in
-  button_tree inp ~filter:(fun n -> n < 10_000)
-  |> CCKTree.bfs ~pset |> Seq.to_iter |> sum_of_unique
+let part_2 inp = ()

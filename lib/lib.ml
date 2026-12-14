@@ -17,6 +17,8 @@ module Grid : sig
 end =
   Set.Make (IntPair)
 
+module IntSet = Set.Make (Int)
+
 type colour = O | Y | G | B | V | R [@@deriving show, eq, ord]
 
 let colour_of_char = function
