@@ -60,12 +60,16 @@ let extend_known_points adj (known, seen) =
   in
   let base_pos = Lib.Grid.min_elt base_pos in
 
+  let make_positions_with_dist =
+    CCCache.with_cache (CCCache.linear ~eq:Int.equal 1) (fun d ->
+        Lib.IntPair.(iter_with_manhattan_dist d |> Iter.map (add base_pos))
+        |> Lib.Grid.of_iter)
+  in
+
   single_source_shortest_path (ktree_of_adj (Hashtbl.find adj) base)
   |> Hashtbl.to_iter
-  |> Iter.map (fun (pos, d) ->
-      ( pos,
-        Lib.IntPair.(iter_with_manhattan_dist d |> Iter.map (add base_pos))
-        |> Lib.Grid.of_iter ))
+  |> Iter.sort ~cmp:CCOrd.(map snd int)
+  |> Iter.map (fun (pos, d) -> (pos, make_positions_with_dist d))
   |> Hashtbl.add_iter_with ~f:(fun _ -> Lib.Grid.inter) known;
   (known, Lib.StringSet.add base seen)
 
