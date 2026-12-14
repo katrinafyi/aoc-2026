@@ -61,3 +61,12 @@ let iter_fold_result (f : 'acc -> 'a -> ('b, 'err) result) acc it :
              match f acc x with Result.Ok acc -> acc | err -> return err)
            acc
       |> Result.ok)
+
+let rec ktree_scan (f : 'acc -> 'a -> 'acc) acc (tree : 'a CCKTree.t) :
+    'acc CCKTree.t =
+ fun () ->
+  match tree () with
+  | `Nil -> `Nil
+  | `Node (x, children) ->
+      let acc = f acc x in
+      `Node (acc, List.map (ktree_scan f acc) children)

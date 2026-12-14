@@ -20,26 +20,23 @@ let adjmap_of_edges inp =
   in
   Hashtbl.of_iter adjacencies
 
-let ktree_of_adjmap adj pos : (_ * int) CCKTree.t =
-  let rec inner (pos, d) =
-    Hashtbl.find adj pos
-    |> List.map (fun pos () -> `Node ((pos, d + 1), inner (pos, d + 1)))
+let ktree_of_adj adj pos : _ CCKTree.t =
+  let rec inner pos =
+    adj pos |> List.map (fun pos () -> `Node (pos, inner pos))
   in
-  CCKTree.node (pos, 0) (inner (pos, 0))
+  CCKTree.node pos (inner pos)
 
-let triangulate adj (bases : string list)
-    (predicate : string -> int list -> bool) =
+let n_source_shortest_path ktrees =
   let pset = CCKTree.set_of_cmp ~cmp:CCOrd.(map fst string) () in
   let distances =
-    bases
-    |> List.map
-         (ktree_of_adjmap adj %> CCKTree.bfs ~pset %> Seq.to_iter
-        %> Hashtbl.of_iter)
+    ktrees
+    |> List.map (Lib.ktree_scan (fun (_, d) x -> (x, d + 1)) ("", -1))
+    |> List.map (CCKTree.bfs ~pset %> Seq.to_iter %> Hashtbl.of_iter)
   in
-  Hashtbl.keys adj
-  |> Iter.find (fun pos ->
-      let dists = distances |> List.map (Fun.flip Hashtbl.find pos) in
-      Option.return_if (predicate pos dists) (pos, dists))
+  Hashtbl.keys (List.hd distances)
+  |> Iter.map (fun pos ->
+      (pos, distances |> List.map (Fun.flip Hashtbl.find pos)))
+  |> Hashtbl.of_iter
 
 let part_1 inp =
   let adj = adjmap_of_edges inp in
@@ -51,44 +48,46 @@ let part_1 inp =
   print_endline "corners:";
   List.iter print_endline corners;
   print_endline "soln:";
-  triangulate adj corners (fun _ ds -> List.for_all (Int.equal (List.hd ds)) ds)
-  |> Option.get |> fst |> print_endline
+  corners
+  |> List.map (ktree_of_adj (Hashtbl.find adj))
+  |> n_source_shortest_path |> Hashtbl.to_iter
+  |> Iter.find (function
+    | pos, d :: ds when List.for_all (( = ) d) ds -> Some pos
+    | _ -> None)
+  |> Option.get |> print_endline
 
-let rec part_2 inp =
-  let adj = adjmap_of_edges inp in
-
-  let known =
-    [
-      ("1", (47, 30));
-      ("2", (29, 59));
-      ("3", (56, 35));
-      ("1099", (57, 58));
-      ("1182", (51, 35));
-      ("527", (34, 29));
-    ]
-  in
-
-  Iter.singleton "2026"
-  |> Iter.iter (fun needle ->
-      (* let known = [ ("1", (11, 20)); ("2", (10, 22)); ("3", (12, 20)) ] *)
-      (* and needle = "7" in *)
-      let dists_from_known =
-        triangulate adj (List.map fst known) (fun id _ ->
-            String.equal id needle)
-        |> Option.get |> snd
-      in
-      print_endline ([%derive.show: int list] dists_from_known);
-
-      let candidate_coords =
-        List.combine (List.map snd known) dists_from_known
+let find_constrained_points adj needle known =
+  List.map fst known
+  |> List.map (ktree_of_adj (Hashtbl.find adj))
+  |> n_source_shortest_path |> Hashtbl.to_iter
+  |> Iter.map (fun (pos, dists) ->
+      let coords =
+        List.combine (List.map snd known) dists
         |> List.map (fun (base, d) ->
             Lib.IntPair.(iter_with_manhattan_dist d |> Iter.map (add base))
             |> Lib.Grid.of_iter)
         |> List.reduce_exn Lib.Grid.inter
       in
-      if Lib.Grid.cardinal candidate_coords = 1 then begin
-        Printf.printf "(%S, " needle;
-        Lib.Grid.iter (Lib.IntPair.show %> print_string) candidate_coords;
-        print_endline ")"
-      end
-      else ())
+      (pos, coords))
+  |> Iter.filter_map (function
+    | pos, coords when Lib.Grid.cardinal coords = 1 ->
+        Some (pos, Lib.Grid.min_elt coords)
+    | _ -> None)
+  |> Iter.filter_mapi (fun i x ->
+      (* we only need a few extra points *)
+      Option.return_if (i < 10 || String.equal needle (fst x)) x)
+  |> Iter.to_list
+
+let rec part_2 inp =
+  let adj = adjmap_of_edges inp in
+
+  let known = [ ("1", (47, 30)); ("2", (29, 59)); ("3", (56, 35)) ]
+  and needle = "2026" in
+
+  Iter.iterate (find_constrained_points adj needle) known
+  |> Iter.find
+       (List.find_map (function
+         | pos, coord when String.equal pos needle -> Some coord
+         | _ -> None))
+  |> Option.get
+  |> Lib.IntPair.pp Format.stdout
