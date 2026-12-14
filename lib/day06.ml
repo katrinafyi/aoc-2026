@@ -1,24 +1,21 @@
 open Containers
 open Fun.Infix
 
-type t = (string * string) list
+type t = (string, string list) Hashtbl.t
+
+let adjmap_of_edges inp =
+  let edges =
+    Iter.of_list inp |> Iter.append (Iter.of_list inp |> Iter.map Pair.swap)
+  in
+  Iter.map (fun (s, t) -> (s, [ t ])) edges
+  |> Hashtbl.of_iter_with ~f:(fun _ -> ( @ ))
 
 let parse =
   Iter.flat_map_l
     (String.Split.left ~by:"-"
     %> Option.map_or ~default:[] (fun (a, b) ->
         String.split_on_char ',' b |> List.map (Pair.make a)))
-  %> List.of_iter
-
-let adjmap_of_edges inp =
-  let edges =
-    Iter.of_list inp |> Iter.append (Iter.of_list inp |> Iter.map Pair.swap)
-  in
-  let adjacencies =
-    Iter.group_join_by Pair.fst (Iter.map fst edges) edges
-    |> Iter.map (Pair.map_snd (List.map snd))
-  in
-  Hashtbl.of_iter adjacencies
+  %> List.of_iter %> adjmap_of_edges
 
 let ktree_of_adj adj pos : _ CCKTree.t =
   let rec inner pos =
@@ -26,11 +23,10 @@ let ktree_of_adj adj pos : _ CCKTree.t =
   in
   CCKTree.node pos (inner pos)
 
-let single_source_shortest_path ktree =
+let single_source_shortest_path =
   let pset = CCKTree.set_of_cmp ~cmp:CCOrd.(map fst string) () in
-  ktree
-  |> Lib.ktree_scan (fun (_, d) x -> (x, d + 1)) ("", -1)
-  |> CCKTree.bfs ~pset %> Seq.to_iter %> Hashtbl.of_iter
+  Lib.ktree_scan (fun (_, d) x -> (x, d + 1)) ("", -1)
+  %> CCKTree.bfs ~pset %> Seq.to_iter %> Hashtbl.of_iter
 
 let n_source_shortest_path ktrees =
   let distances = ktrees |> List.map single_source_shortest_path in
@@ -39,8 +35,7 @@ let n_source_shortest_path ktrees =
       (pos, distances |> List.map (Fun.flip Hashtbl.find pos)))
   |> Hashtbl.of_iter
 
-let part_1 inp =
-  let adj = adjmap_of_edges inp in
+let part_1 adj =
   let corners =
     Hashtbl.to_list adj
     |> List.filter_map (fun (k, succs) ->
@@ -49,8 +44,8 @@ let part_1 inp =
   print_endline "corners:";
   List.iter print_endline corners;
   print_endline "soln:";
-  corners
-  |> List.map (ktree_of_adj (Hashtbl.find adj))
+
+  List.map (ktree_of_adj (Hashtbl.find adj)) corners
   |> n_source_shortest_path |> Hashtbl.to_iter
   |> Iter.find (function
     | pos, d :: ds when List.for_all (( = ) d) ds -> Some pos
@@ -64,6 +59,7 @@ let extend_known_points adj (known, seen) =
     |> Iter.find_pred_exn (fst %> Fun.flip Lib.StringSet.mem seen %> not)
   in
   let base_pos = Lib.Grid.min_elt base_pos in
+
   single_source_shortest_path (ktree_of_adj (Hashtbl.find adj) base)
   |> Hashtbl.to_iter
   |> Iter.map (fun (pos, d) ->
@@ -73,9 +69,7 @@ let extend_known_points adj (known, seen) =
   |> Hashtbl.add_iter_with ~f:(fun _ -> Lib.Grid.inter) known;
   (known, Lib.StringSet.add base seen)
 
-let rec part_2 inp =
-  let adj = adjmap_of_edges inp in
-
+let rec part_2 adj =
   let known = [ ("1", (47, 30)); ("2", (29, 59)); ("3", (56, 35)) ]
   and needle = "2026" in
 

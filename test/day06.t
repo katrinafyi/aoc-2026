@@ -18,10 +18,10 @@
   running day 6, part 2 with /dev/stdin...
   Fatal error: exception Not_found
   Raised at Iter.find_pred_exn in file "src/Iter.ml", line 778, characters 12-27
-  Called from Aoc_2026__Day06.extend_known_points in file "lib/day06.ml", lines 62-64, characters 4-73
+  Called from Aoc_2026__Day06.extend_known_points in file "lib/day06.ml", lines 57-59, characters 4-73
   Called from Iter.iterate in file "src/Iter.ml", line 53, characters 12-17
   Called from Iter.find_map in file "src/Iter.ml", lines 739-744, characters 5-34
-  Called from Aoc_2026__Day06.part_2 in file "lib/day06.ml", lines 85-89, characters 2-46
+  Called from Aoc_2026__Day06.part_2 in file "lib/day06.ml", lines 79-83, characters 2-46
   Called from Stdlib__List.iter in file "list.ml", line 114, characters 12-15
   Called from Stdlib__List.iter in file "list.ml", line 114, characters 12-15
   Called from Stdlib__List.iter in file "list.ml", line 114, characters 12-15
