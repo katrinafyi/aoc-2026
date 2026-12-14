@@ -21,3 +21,13 @@ let colour_of_char = function
   | 'b' -> Some B
   | 'v' -> Some V
   | _ -> None
+
+let iter_fold_result (f : 'acc -> 'a -> ('b, 'err) result) acc it :
+    ('acc, 'err) result =
+  Fun.with_return (fun return ->
+      it
+      |> Iter.fold
+           (fun acc x ->
+             match f acc x with Result.Ok acc -> acc | err -> return err)
+           acc
+      |> Result.ok)

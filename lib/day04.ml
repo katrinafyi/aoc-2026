@@ -14,21 +14,20 @@ let parse =
 let try_barcode_of_length ~length pattern =
   let chunks = List.chunks length pattern in
 
-  Fun.with_return (fun return ->
-      List.to_iter chunks
-      |> Iter.flat_map
-           (Iter.of_list
-           %> Iter.filter_mapi (fun i c ->
-               match c with Some c -> Some (i, c) | _ -> None))
-      |> Iter.fold2
-           (fun positions i c ->
-             positions.(i) <-
-               (match positions.(i) with
-               | Some c' when not (Lib.equal_colour c c') -> return None
-               | _ -> Some c);
-             positions)
-           (Array.make length None)
-      |> Option.some)
+  List.to_iter chunks
+  |> Iter.flat_map
+       (Iter.of_list
+       %> Iter.filter_mapi (fun i c ->
+           match c with Some c -> Some (i, c) | _ -> None))
+  |> Lib.iter_fold_result
+       (fun positions (i, c) ->
+         match positions.(i) with
+         | Some c' when not (Lib.equal_colour c c') -> Error (c, c')
+         | _ ->
+             positions.(i) <- Some c;
+             Ok positions)
+       (Array.make length None)
+  |> Result.to_option
 
 let part_1 inp =
   Iter.of_list inp
