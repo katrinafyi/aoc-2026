@@ -4,9 +4,23 @@ open Fun.Infix
 module IntPair = struct
   type t = int * int [@@deriving show, eq, ord]
 
-  let add = Pair.map2 Int.add Int.add
-  let sub = Pair.map2 Int.sub Int.sub
+  let map f = Pair.map_same2 f
+  let add = Pair.map_same2 Int.add
+  let sub = Pair.map_same2 Int.sub
   let rotate_right (dr, dc) = (dc, -dr)
+  let manhattan (r, c) = Int.abs r + Int.abs c
+
+  let iter_with_manhattan_dist n =
+    let base =
+      Iter.int_range ~start:0 ~stop:n |> Iter.map (fun i -> (i, n - i))
+    in
+    Iter.append_l
+      [
+        base;
+        Iter.map rotate_right base;
+        Iter.map (rotate_right %> rotate_right) base;
+        Iter.map (rotate_right %> rotate_right %> rotate_right) base;
+      ]
 end
 
 module Grid : sig
