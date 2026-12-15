@@ -4,9 +4,17 @@ open Fun.Infix
 module Point = struct
   type t = int * int [@@deriving show, eq, ord]
 
+  let of_string =
+    String.split_on_char ',' %> function
+    | [ a; b ] -> (int_of_string (String.trim a), int_of_string (String.trim b))
+    | _ -> invalid_arg "Point.of_string"
+
   let map f = Pair.map_same2 f
+  let neg = Pair.map_same Int.neg
   let add = Pair.map_same2 Int.add
   let sub = Pair.map_same2 Int.sub
+  let half = Pair.map_same (fun x -> x / 2)
+  let double = Pair.map_same (Int.mul 2)
   let rotate_right (dr, dc) = (dc, -dr)
   let manhattan (r, c) = Int.abs r + Int.abs c
 
