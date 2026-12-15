@@ -70,11 +70,11 @@ let worklist facts (known, seen) =
         recipes
         |> List.find_opt (Location.mentions %> List.for_all (Hashtbl.mem known))
         |> Option.map (Pair.make a))
-  |> Iter.find_pred_exn (fst %> Fun.flip StringSet.mem seen %> not)
+    |> Iter.find_pred_exn (fst %> Fun.flip StringSet.mem seen %> not)
   in
-              Location.apply ~get:(Hashtbl.find known) recipe
-              |> Hashtbl.replace known next_key;
-              (known, StringSet.add next_key seen)
+  Location.apply ~get:(Hashtbl.find known) recipe
+  |> Hashtbl.replace known next_key;
+  (known, StringSet.add next_key seen)
 
 let part_1 inp =
   let inp = inp @ List.flat_map Fact.infer inp in
@@ -83,40 +83,8 @@ let part_1 inp =
     |> List.map (Pair.map_snd List.singleton)
     |> Hashtbl.of_list_with ~f:(fun _ -> ( @ ))
   in
-  let deps =
-    inp |> List.flat_map Fact.order
-    |> List.map (Pair.map_snd StringSet.singleton)
-    |> Hashtbl.of_list_with ~f:(fun _ -> StringSet.union)
-  in
-  let ktree =
-    ktree_of_adj
-      (fun k ->
-        match Hashtbl.find_opt deps k with
-        | Some deps -> StringSet.to_list deps
-        | None when String.equal k "beginning" ->
-            inp |> List.map Fact.to_pair |> List.map fst
-        | None -> [])
-      "SHOVEL"
-  in
-  let pset = CCKTree.set_of_cmp ~cmp:String.compare () in
-  let topo_order =
-    CCKTree.dfs ~pset ktree |> Seq.to_iter
-    |> Iter.filter_map (function `Exit x -> Some x | _ -> None)
-    |> Iter.to_list
-  in
-
-  let known = Hashtbl.create 10 in
-  topo_order
-  |> List.iter (function
-    | "beginning" -> ()
-    | key ->
-        print_endline key;
-        Hashtbl.find facts key
-        |> List.iter (fun location ->
-            try
-              Location.apply ~get:(Hashtbl.find known) location
-              |> Hashtbl.replace known key
-            with e -> ()));
-  Hashtbl.find known "SHOVEL" |> Point.pp Format.stdout
+  Iter.iterate (worklist facts) (Hashtbl.create 1, StringSet.empty)
+  |> Iter.find (fst %> Fun.flip Hashtbl.get "X")
+  |> Option.get |> Point.pp Format.stdout
 
 let part_2 _ = ()
