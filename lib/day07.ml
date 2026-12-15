@@ -56,20 +56,20 @@ let part_1 adj =
 let extend_known_points adj (known, seen) =
   let base, base_pos =
     Hashtbl.to_iter known
-    |> Iter.filter (snd %> Lib.Grid.cardinal %> ( = ) 1)
+    |> Iter.filter (snd %> Lib.PointSet.cardinal %> ( = ) 1)
     |> Iter.find_pred_exn (fst %> Fun.flip Lib.StringSet.mem seen %> not)
   in
-  let base_pos = Lib.Grid.min_elt base_pos in
+  let base_pos = Lib.PointSet.min_elt base_pos in
 
   let make_positions_with_dist =
     CCCache.with_cache (CCCache.linear ~eq:Int.equal 1) (fun d ->
         Lib.Point.(iter_with_manhattan_dist d |> Iter.map (add base_pos))
-        |> Lib.Grid.of_iter)
+        |> Lib.PointSet.of_iter)
   in
 
   single_source_shortest_path (ktree_of_adj (Hashtbl.find adj) base)
   |> Iter.map (fun (pos, d) -> (pos, make_positions_with_dist d))
-  |> Hashtbl.add_iter_with ~f:(fun _ -> Lib.Grid.inter) known;
+  |> Hashtbl.add_iter_with ~f:(fun _ -> Lib.PointSet.inter) known;
   (known, Lib.StringSet.add base seen)
 
 let rec part_2 adj =
@@ -77,11 +77,11 @@ let rec part_2 adj =
   and needle = "2026" in
 
   let known =
-    known |> List.map (Pair.map_snd Lib.Grid.singleton) |> Hashtbl.of_list
+    known |> List.map (Pair.map_snd Lib.PointSet.singleton) |> Hashtbl.of_list
   in
   Iter.iterate (extend_known_points adj) (known, Lib.StringSet.empty)
   |> Iter.find_map (fun (known, _) ->
       Hashtbl.find_opt known needle
-      |> Option.filter (Lib.Grid.cardinal %> ( = ) 1)
-      |> Option.flat_map Lib.Grid.min_elt_opt)
+      |> Option.filter (Lib.PointSet.cardinal %> ( = ) 1)
+      |> Option.flat_map Lib.PointSet.min_elt_opt)
   |> Option.get |> Lib.Point.pp Format.stdout

@@ -23,7 +23,7 @@ module Point = struct
       ]
 end
 
-module Grid : sig
+module PointSet : sig
   type elt = Point.t
   (** @canonical Aoc_2026.Lib.Point.t *)
 
