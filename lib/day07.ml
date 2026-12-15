@@ -63,18 +63,20 @@ let ktree_of_adj adj pos : _ CCKTree.t =
   in
   CCKTree.node pos (inner pos)
 
-let worklist facts (known, seen) =
-  let next_key, recipe =
-    Hashtbl.to_iter facts
-    |> Iter.filter_map (fun (a, recipes) ->
-        recipes
-        |> List.find_opt (Location.mentions %> List.for_all (Hashtbl.mem known))
-        |> Option.map (Pair.make a))
-    |> Iter.find_pred_exn (fst %> Fun.flip StringSet.mem seen %> not)
-  in
-  Location.apply ~get:(Hashtbl.find known) recipe
-  |> Hashtbl.replace known next_key;
-  (known, StringSet.add next_key seen)
+let worklist facts known =
+  let did_work = ref false in
+  Hashtbl.to_iter facts
+  |> Iter.filter_map (fun (a, recipes) ->
+      recipes
+      |> List.find_opt (Location.mentions %> List.for_all (Hashtbl.mem known))
+      |> Option.map (Pair.make a))
+  |> Iter.filter (fst %> Hashtbl.mem known %> not)
+  |> Iter.map (fun (key, recipe) ->
+      did_work := true;
+      (key, Location.apply ~get:(Hashtbl.find known) recipe))
+  |> Hashtbl.add_iter known;
+  Printf.printf "know %d / %d\n" (Hashtbl.length known) (Hashtbl.length facts);
+  if !did_work then Some (known, known) else None
 
 let part_1 inp =
   let inp = inp @ List.flat_map Fact.infer inp in
@@ -83,8 +85,14 @@ let part_1 inp =
     |> List.map (Pair.map_snd List.singleton)
     |> Hashtbl.of_list_with ~f:(fun _ -> ( @ ))
   in
-  Iter.iterate (worklist facts) (Hashtbl.create 1, StringSet.empty)
-  |> Iter.find (fst %> Fun.flip Hashtbl.get "X")
-  |> Option.get |> Point.pp Format.stdout
+  print_endline "solution?";
+  let known = Hashtbl.create 1 in
+  Iter.unfoldr (worklist facts) known
+  |> Iter.find (Fun.flip Hashtbl.get "X")
+  |> Option.iter (Point.pp Format.stdout);
+  print_endline "still unknown:";
+  Hashtbl.keys facts
+  |> Iter.filter (Hashtbl.mem known %> not)
+  |> Iter.iter print_endline
 
 let part_2 _ = ()
