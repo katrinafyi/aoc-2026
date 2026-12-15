@@ -1,7 +1,7 @@
 open Containers
 open Fun.Infix
 
-module IntPair = struct
+module Point = struct
   type t = int * int [@@deriving show, eq, ord]
 
   let map f = Pair.map_same2 f
@@ -24,12 +24,12 @@ module IntPair = struct
 end
 
 module Grid : sig
-  type elt = IntPair.t
-  (** @canonical Aoc_2026.Lib.IntPair.t *)
+  type elt = Point.t
+  (** @canonical Aoc_2026.Lib.Point.t *)
 
-  include Set.S with type t = Set.Make(IntPair).t and type elt := elt
+  include Set.S with type t = Set.Make(Point).t and type elt := elt
 end =
-  Set.Make (IntPair)
+  Set.Make (Point)
 
 module IntSet = Set.Make (Int)
 module StringSet = Set.Make (String)

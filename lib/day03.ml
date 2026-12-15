@@ -13,12 +13,12 @@ let parse =
 
 (** Returns coordinates of a square, if it exists. *)
 let has_square ~allow_rotation ~grid a b =
-  let offset = IntPair.sub a b |> IntPair.rotate_right in
+  let offset = Point.sub a b |> Point.rotate_right in
 
   let rotation_correct = allow_rotation || fst offset = 0 || snd offset = 0 in
 
   let coords = Grid.of_list [ a; b ] in
-  let coords = Grid.union coords (Grid.map (IntPair.add offset) coords) in
+  let coords = Grid.union coords (Grid.map (Point.add offset) coords) in
   Option.return_if
     (rotation_correct && Grid.cardinal coords = 4 && Grid.subset coords grid)
     coords

@@ -63,7 +63,7 @@ let extend_known_points adj (known, seen) =
 
   let make_positions_with_dist =
     CCCache.with_cache (CCCache.linear ~eq:Int.equal 1) (fun d ->
-        Lib.IntPair.(iter_with_manhattan_dist d |> Iter.map (add base_pos))
+        Lib.Point.(iter_with_manhattan_dist d |> Iter.map (add base_pos))
         |> Lib.Grid.of_iter)
   in
 
@@ -84,5 +84,4 @@ let rec part_2 adj =
       Hashtbl.find_opt known needle
       |> Option.filter (Lib.Grid.cardinal %> ( = ) 1)
       |> Option.flat_map Lib.Grid.min_elt_opt)
-  |> Option.get
-  |> Lib.IntPair.pp Format.stdout
+  |> Option.get |> Lib.Point.pp Format.stdout
