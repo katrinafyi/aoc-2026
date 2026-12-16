@@ -9,7 +9,7 @@
   > D is between E and B
   > EOF
   running day 7, part 1 with /dev/stdin...
-  10185.000000,13797.000000
+  10184.999023,13797.000000
   10185,13797
   running day 7, part 2 with /dev/stdin...
   Fatal error: exception Invalid_argument("index out of bounds")
@@ -18,8 +18,8 @@
 
   $ OCAMLRUNPARAM=b aoc-2026 -d 7 d7.txt
   running day 7, part 1 with d7.txt...
-  14615.000000,12431.000000
+  14615.003906,12431.001953
   14615,12431
   running day 7, part 2 with d7.txt...
-  13231.000000,15187.000000
+  13231.056641,15187.125977
   13231,15187
