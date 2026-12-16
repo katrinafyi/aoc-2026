@@ -3,17 +3,8 @@ open Fun.Infix
 open Lib
 
 module Equation = struct
-  type 'a t = ('a * float) list * float [@@deriving show]
+  type 'a t = ('a * float) list * float
   (** [(a, b)] represents [ax = b]. *)
-
-  let assoclist_union f =
-    List.join_by fst fst ~merge:(fun k (_, l) (_, r) -> Some (k, f l r))
-
-  let add : _ t -> _ t -> _ t =
-   fun x y -> CCPair.map2 (assoclist_union ( +. )) ( +. ) x y
-
-  let neg : _ t -> _ t =
-   fun x -> CCPair.map (List.Assoc.map_values Float.neg) Float.neg x
 
   let vars : 'a t -> 'a list = fun (a, _) -> List.map fst a
 end
@@ -32,13 +23,14 @@ module Fact = struct
     | [ "between"; a; "and"; b ] -> Mid (a, b)
     | _ -> invalid_arg "Location.of_string"
 
-  type t = Fact of string * relation [@@deriving show]
-  type dim = X | Y [@@deriving eq, ord, show]
-  type equation = (string * dim) Equation.t [@@deriving show]
+  type t = Fact of string * relation
 
   let of_string =
     String.Split.left_exn ~by:" is " %> fun (a, loc) ->
     Fact (a, relation_of_string loc)
+
+  type dim = X | Y
+  type equation = (string * dim) Equation.t
 
   let to_equation (Fact (lhs, rel)) : equation list =
     (match rel with
@@ -58,31 +50,32 @@ type t = Fact.t list
 
 let parse = Iter.map Fact.of_string %> List.of_iter
 
-let part_1 inp =
+let both inp =
   let equations = inp |> List.flat_map Fact.to_equation in
   let index = Hashtbl.create 16 in
   let var_i k =
     Hashtbl.get_or_add index ~f:(fun _ -> Hashtbl.length index + 1) ~k
   in
   equations |> List.iter (Equation.vars %> List.iter (var_i %> ignore));
-  let num_vars = Hashtbl.length index and num_eqns = List.length equations in
-  let mat : Lacaml.D.mat = Lacaml.D.Mat.make num_eqns num_vars 0. in
-  let rhs : Lacaml.D.mat = Lacaml.D.Mat.make num_vars 1 0. in
 
-  Printf.printf "m=%d n=%d\n" (Lacaml.D.Mat.dim1 mat) (Lacaml.D.Mat.dim2 mat);
+  let num_vars = Hashtbl.length index and num_eqns = List.length equations in
+  let mat = Lacaml.D.Mat.make num_eqns num_vars 0. in
+  let rhs = Lacaml.D.Mat.make num_vars 1 0. in
+
   equations
   |> List.iteri (fun r (coeffs, const) ->
-      (* 1-indexing D: *)
+      (* 1-indexing :(( *)
       let r = r + 1 in
       rhs.{r, 1} <- const;
       coeffs |> List.iter (fun (v, coeff) -> mat.{r, var_i v} <- coeff));
 
+  (* Double-precision GEneral matrix Least Squares *)
   Lacaml.D.gels mat rhs;
 
-  let needle = "X" in
-  let x, y = (rhs.{var_i (needle, X), 1}, rhs.{var_i (needle, Y), 1}) in
-  Printf.printf "%.1f,%.1f\n" x y;
+  fun needle ->
+    let x, y = (rhs.{var_i (needle, X), 1}, rhs.{var_i (needle, Y), 1}) in
+    Printf.printf "%f,%f\n" x y;
+    Printf.printf "%.0f,%.0f\n" x y
 
-  ()
-
-let part_2 _ = ()
+let part_1 inp = both inp "SHOVEL"
+let part_2 inp = both inp "X"

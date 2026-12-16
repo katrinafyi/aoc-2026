@@ -80,3 +80,6 @@ let rec ktree_scan (f : 'acc -> 'a -> 'acc) acc (tree : 'a CCKTree.t) :
   | `Node (x, children) ->
       let acc = f acc x in
       `Node (acc, List.map (ktree_scan f acc) children)
+
+let assoclist_union f =
+  List.join_by fst fst ~merge:(fun k (_, l) (_, r) -> Some (k, f l r))
