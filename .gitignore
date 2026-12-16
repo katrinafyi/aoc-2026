@@ -38,3 +38,4 @@ _build/
 
 test/d*.txt
 cookie.txt
+test/d*.dot
