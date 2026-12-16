@@ -18,6 +18,10 @@ module Point = struct
   let rotate_right (dr, dc) = (dc, -dr)
   let manhattan (r, c) = Int.abs r + Int.abs c
 
+  let to_complex (re, im) =
+    let re = float_of_int re and im = float_of_int im in
+    Complex.{ re; im }
+
   let iter_with_manhattan_dist n =
     let base =
       Iter.int_range ~start:0 ~stop:n |> Iter.map (fun i -> (i, n - i))
