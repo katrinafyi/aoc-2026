@@ -10,12 +10,12 @@
   > EOF
   running day 7, part 1 with /dev/stdin...
   m=16 n=18
-  -31.000000,-8983.963373
-  running day 7, part 2 with /dev/stdin...
+  Fatal error: exception Invalid_argument("index out of bounds")
+  [2]
 
 
   $ OCAMLRUNPARAM=b aoc-2026 -d 7 d7.txt
   running day 7, part 1 with d7.txt...
   m=1612 n=1790
-  5310.675786,-330.930616
+  13231.0,15187.0
   running day 7, part 2 with d7.txt...

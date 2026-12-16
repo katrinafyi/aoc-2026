@@ -43,14 +43,14 @@ module Fact = struct
   let to_equation (Fact (lhs, rel)) : equation list =
     (match rel with
       | At (x, y) ->
-          ( ([ ((lhs, X), -1.) ], float_of_int x),
-            ([ ((lhs, Y), -1.) ], float_of_int y) )
+          ( ([ ((lhs, X), 1.) ], float_of_int x),
+            ([ ((lhs, Y), 1.) ], float_of_int y) )
       | Add (a, (dx, dy)) ->
           ( ([ ((lhs, X), -1.); ((a, X), 1.) ], -.float_of_int dx),
             ([ ((lhs, Y), -1.); ((a, Y), 1.) ], -.float_of_int dy) )
       | Mid (a, b) ->
-          ( ([ ((lhs, X), -1.); ((a, X), -0.5); ((b, X), 0.5) ], 0.),
-            ([ ((lhs, Y), -1.); ((a, Y), -0.5); ((b, Y), 0.5) ], 0.) ))
+          ( ([ ((lhs, X), -1.); ((a, X), 0.5); ((b, X), 0.5) ], 0.),
+            ([ ((lhs, Y), -1.); ((a, Y), 0.5); ((b, Y), 0.5) ], 0.) ))
     |> fun (x, y) -> [ x; y ]
 end
 
@@ -62,7 +62,7 @@ let part_1 inp =
   let equations = inp |> List.flat_map Fact.to_equation in
   let index = Hashtbl.create 16 in
   let var_i k =
-    Hashtbl.get_or_add index ~f:(fun _ -> Hashtbl.length index) ~k
+    Hashtbl.get_or_add index ~f:(fun _ -> Hashtbl.length index + 1) ~k
   in
   equations |> List.iter (Equation.vars %> List.iter (var_i %> ignore));
   let num_vars = Hashtbl.length index and num_eqns = List.length equations in
@@ -70,18 +70,18 @@ let part_1 inp =
   let rhs : Lacaml.D.mat = Lacaml.D.Mat.make num_vars 1 0. in
 
   Printf.printf "m=%d n=%d\n" (Lacaml.D.Mat.dim1 mat) (Lacaml.D.Mat.dim2 mat);
-  (* 1-indexing D: *)
   equations
   |> List.iteri (fun r (coeffs, const) ->
-      rhs.{r + 1, 1} <- const;
-      coeffs |> List.iter (fun (v, coeff) -> mat.{r + 1, var_i v + 1} <- coeff));
+      (* 1-indexing D: *)
+      let r = r + 1 in
+      rhs.{r, 1} <- const;
+      coeffs |> List.iter (fun (v, coeff) -> mat.{r, var_i v} <- coeff));
 
   Lacaml.D.gels mat rhs;
 
-  let needle = "SHOVEL" in
-  Printf.printf "%f,%f\n"
-    rhs.{var_i (needle, X) + 1, 1}
-    rhs.{var_i (needle, Y) + 1, 1};
+  let needle = "X" in
+  let x, y = (rhs.{var_i (needle, X), 1}, rhs.{var_i (needle, Y), 1}) in
+  Printf.printf "%.1f,%.1f\n" x y;
 
   ()
 
