@@ -67,7 +67,7 @@ let part_1 inp =
   equations |> List.iter (Equation.vars %> List.iter (var_i %> ignore));
   let num_vars = Hashtbl.length index and num_eqns = List.length equations in
   let mat : Lacaml.D.mat = Lacaml.D.Mat.make num_eqns num_vars 0. in
-  let rhs : Lacaml.D.mat = Lacaml.D.Mat.make num_eqns 1 0. in
+  let rhs : Lacaml.D.mat = Lacaml.D.Mat.make num_vars 1 0. in
 
   Printf.printf "m=%d n=%d\n" (Lacaml.D.Mat.dim1 mat) (Lacaml.D.Mat.dim2 mat);
   (* 1-indexing D: *)
@@ -77,6 +77,11 @@ let part_1 inp =
       coeffs |> List.iter (fun (v, coeff) -> mat.{r + 1, var_i v + 1} <- coeff));
 
   Lacaml.D.gels mat rhs;
+
+  let needle = "SHOVEL" in
+  Printf.printf "%f,%f\n"
+    rhs.{var_i (needle, X) + 1, 1}
+    rhs.{var_i (needle, Y) + 1, 1};
 
   ()
 

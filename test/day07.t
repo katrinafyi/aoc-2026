@@ -10,21 +10,12 @@
   > EOF
   running day 7, part 1 with /dev/stdin...
   m=16 n=18
-  Fatal error: exception Invalid_argument("Lacaml.D.gels: m: valid=[0..1] got=18")
-  [2]
+  -31.000000,-8983.963373
+  running day 7, part 2 with /dev/stdin...
 
 
   $ OCAMLRUNPARAM=b aoc-2026 -d 7 d7.txt
   running day 7, part 1 with d7.txt...
   m=1612 n=1790
-  Fatal error: exception Invalid_argument("Lacaml.D.gels: m: valid=[0..1] got=1790")
-  Raised at Stdlib.invalid_arg in file "stdlib.ml", line 30, characters 20-45
-  Called from Lacaml__Utils.check_dim1_mat in file "src/utils.ml" (inlined), line 590, characters 2-70
-  Called from Lacaml__Utils.gelsX_get_params in file "src/utils.ml", line 861, characters 2-47
-  Called from Lacaml__Impl4_D.gels in file "src/impl4_D.ml", line 1487, characters 19-64
-  Called from Aoc_2026__Day07.part_1 in file "lib/day07.ml", line 79, characters 2-23
-  Called from Stdlib__List.iter in file "list.ml", line 114, characters 12-15
-  Called from Stdlib__List.iter in file "list.ml", line 114, characters 12-15
-  Called from Stdlib__List.iter in file "list.ml", line 114, characters 12-15
-  Called from Dune__exe__Main in file "bin/main.ml", line 1, characters 9-23
-  [2]
+  5310.675786,-330.930616
+  running day 7, part 2 with d7.txt...
