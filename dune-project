@@ -24,7 +24,8 @@
           containers-data
           iter
           zarith
-          ppx_deriving)
+          ppx_deriving
+          lacaml)
  (tags
   ("add topics" "to describe" your project)))
 

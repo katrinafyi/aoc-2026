@@ -2,97 +2,82 @@ open Containers
 open Fun.Infix
 open Lib
 
-module Location = struct
-  type t =
-    | At of Point.t
-    | Add of string * Point.t
-    | Half of string * string
-    | Double of string * string
-  [@@deriving show]
+module Equation = struct
+  type 'a t = ('a * float) list * float [@@deriving show]
+  (** [(a, b)] represents [ax = b]. *)
 
-  let of_string =
-    String.split_on_char ' ' %> function
-    | [ "at"; pos ] -> At (Point.of_string pos)
-    | [ off; "from"; a ] -> Add (a, Point.of_string off)
-    | [ "between"; a; "and"; b ] -> Half (a, b)
-    | _ -> invalid_arg "Location.of_string"
+  let assoclist_union f =
+    List.join_by fst fst ~merge:(fun k (_, l) (_, r) -> Some (k, f l r))
 
-  let mentions = function
-    | Add (a, _) -> [ a ]
-    | Half (a, b) | Double (a, b) -> [ a; b ]
-    | _ -> []
+  let add : _ t -> _ t -> _ t =
+   fun x y -> CCPair.map2 (assoclist_union ( +. )) ( +. ) x y
 
-  let apply ~get = function
-    | At pos -> pos
-    | Add (a, d) -> Point.add d (get a)
-    | Half (a, b) ->
-        let a = get a and b = get b in
-        Point.(add a (half (sub b a)))
-    | Double (a, b) ->
-        let a = get a and b = get b in
-        Point.(add b (sub b a))
+  let neg : _ t -> _ t =
+   fun x -> CCPair.map (List.Assoc.map_values Float.neg) Float.neg x
+
+  let vars : 'a t -> 'a list = fun (a, _) -> List.map fst a
 end
 
 module Fact = struct
-  type t = Fact of string * Location.t [@@deriving show]
+  type relation =
+    | At of Point.t
+    | Add of string * Point.t
+    | Mid of string * string
+  [@@deriving show]
+
+  let relation_of_string =
+    String.split_on_char ' ' %> function
+    | [ "at"; pos ] -> At (Point.of_string pos)
+    | [ off; "from"; a ] -> Add (a, Point.of_string off)
+    | [ "between"; a; "and"; b ] -> Mid (a, b)
+    | _ -> invalid_arg "Location.of_string"
+
+  type t = Fact of string * relation [@@deriving show]
+  type dim = X | Y [@@deriving eq, ord, show]
+  type equation = (string * dim) Equation.t [@@deriving show]
 
   let of_string =
     String.Split.left_exn ~by:" is " %> fun (a, loc) ->
-    Fact (a, Location.of_string loc)
+    Fact (a, relation_of_string loc)
 
-  (** Returns [(key,dep)] pairs. *)
-  let order (Fact (a, loc)) = Location.mentions loc |> List.map (Pair.make a)
-
-  let infer (Fact (x, loc)) =
-    match loc with
-    | At _ -> []
-    | Add (a, d) -> [ Fact (a, Add (x, Point.neg d)) ]
-    | Half (a, b) -> [ Fact (a, Double (b, x)); Fact (b, Double (a, x)) ]
-    | Double (a, b) -> [ Fact (a, Double (x, b)); Fact (b, Half (a, x)) ]
-
-  let to_pair (Fact (a, b)) = (a, b)
+  let to_equation (Fact (lhs, rel)) : equation list =
+    (match rel with
+      | At (x, y) ->
+          ( ([ ((lhs, X), -1.) ], float_of_int x),
+            ([ ((lhs, Y), -1.) ], float_of_int y) )
+      | Add (a, (dx, dy)) ->
+          ( ([ ((lhs, X), -1.); ((a, X), 1.) ], -.float_of_int dx),
+            ([ ((lhs, Y), -1.); ((a, Y), 1.) ], -.float_of_int dy) )
+      | Mid (a, b) ->
+          ( ([ ((lhs, X), -1.); ((a, X), -0.5); ((b, X), 0.5) ], 0.),
+            ([ ((lhs, Y), -1.); ((a, Y), -0.5); ((b, Y), 0.5) ], 0.) ))
+    |> fun (x, y) -> [ x; y ]
 end
 
 type t = Fact.t list
 
 let parse = Iter.map Fact.of_string %> List.of_iter
 
-let ktree_of_adj adj pos : _ CCKTree.t =
-  let rec inner pos =
-    adj pos |> List.map (fun pos () -> `Node (pos, inner pos))
-  in
-  CCKTree.node pos (inner pos)
-
-let worklist facts known =
-  let did_work = ref false in
-  Hashtbl.to_iter facts
-  |> Iter.filter_map (fun (a, recipes) ->
-      recipes
-      |> List.find_opt (Location.mentions %> List.for_all (Hashtbl.mem known))
-      |> Option.map (Pair.make a))
-  |> Iter.filter (fst %> Hashtbl.mem known %> not)
-  |> Iter.map (fun (key, recipe) ->
-      did_work := true;
-      (key, Location.apply ~get:(Hashtbl.find known) recipe))
-  |> Hashtbl.add_iter known;
-  Printf.printf "know %d / %d\n" (Hashtbl.length known) (Hashtbl.length facts);
-  if !did_work then Some (known, known) else None
-
 let part_1 inp =
-  let inp = inp @ List.flat_map Fact.infer inp in
-  let facts =
-    inp |> List.map Fact.to_pair
-    |> List.map (Pair.map_snd List.singleton)
-    |> Hashtbl.of_list_with ~f:(fun _ -> ( @ ))
+  let equations = inp |> List.flat_map Fact.to_equation in
+  let index = Hashtbl.create 16 in
+  let var_i k =
+    Hashtbl.get_or_add index ~f:(fun _ -> Hashtbl.length index) ~k
   in
-  print_endline "solution?";
-  let known = Hashtbl.create 1 in
-  Iter.unfoldr (worklist facts) known
-  |> Iter.find (Fun.flip Hashtbl.get "X")
-  |> Option.iter (Point.pp Format.stdout);
-  print_endline "still unknown:";
-  Hashtbl.keys facts
-  |> Iter.filter (Hashtbl.mem known %> not)
-  |> Iter.iter print_endline
+  equations |> List.iter (Equation.vars %> List.iter (var_i %> ignore));
+  let num_vars = Hashtbl.length index and num_eqns = List.length equations in
+  let mat : Lacaml.D.mat = Lacaml.D.Mat.make num_eqns num_vars 0. in
+  let rhs : Lacaml.D.mat = Lacaml.D.Mat.make num_eqns 1 0. in
+
+  Printf.printf "m=%d n=%d\n" (Lacaml.D.Mat.dim1 mat) (Lacaml.D.Mat.dim2 mat);
+  (* 1-indexing D: *)
+  equations
+  |> List.iteri (fun r (coeffs, const) ->
+      rhs.{r + 1, 1} <- const;
+      coeffs |> List.iter (fun (v, coeff) -> mat.{r + 1, var_i v + 1} <- coeff));
+
+  Lacaml.D.gels mat rhs;
+
+  ()
 
 let part_2 _ = ()
