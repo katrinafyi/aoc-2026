@@ -13,18 +13,18 @@ module Pcb = struct
   [@@deriving show, make]
 
   let set_conn pcb a b = (Hashtbl.replace pcb.conns) (a, b) ()
-
-  let get_conn pcb a b =
-    Hashtbl.mem pcb.conns (a, b) || Hashtbl.mem pcb.conns (b, a)
-
+  let get_conn pcb a b = List.exists (Hashtbl.mem pcb.conns) [ (a, b); (b, a) ]
   let blocked pcb a = PointSet.mem a pcb.blocked
+  let blocked2 pcb a b = List.exists (blocked pcb) [ a; b ]
+  let in_bounds { rows; cols } (r, c) = 0 <= r && r < rows && 0 <= c && c < cols
 
-  let char_adjs = function
-    | 'F' -> Point.[ down; right ]
-    | 'L' -> Point.[ up; right ]
-    | '7' -> Point.[ left; down ]
-    | 'J' -> Point.[ up; left ]
-    | _ -> []
+  let char_assoc : (char * Point.dir list) list =
+    [
+      ('F', [ Right; Down ]);
+      ('L', [ Up; Right ]);
+      ('7', [ Down; Left ]);
+      ('J', [ Up; Left ]);
+    ]
 
   let of_string =
     Iter.zip_i
@@ -36,9 +36,10 @@ module Pcb = struct
            let pcb = { pcb with rows; cols } in
            match char with
            | '#' -> { pcb with blocked = PointSet.add pos pcb.blocked }
+           | '.' -> pcb
            | char ->
-               List.to_iter (char_adjs char)
-               |> Iter.map (fun d -> (pos, Point.add pos d))
+               List.to_iter (List.assoc ~eq:Char.equal char char_assoc)
+               |> Iter.map (fun d -> (pos, Point.dir_move d pos))
                |> Iter.iter (Fun.uncurry (set_conn pcb));
                pcb)
          (make ())
@@ -49,23 +50,94 @@ module Pcb = struct
       (Iter.int_range ~start:0 ~stop:(cols - 1))
 
   let pp fmt pcb =
+    let char_assoc_rev = List.map Pair.swap char_assoc in
     iter_coords pcb
-    |> Iter.iter (fun pos ->
-        let get d = get_conn pcb pos Point.(add pos d) in
-        print_char
-          (match Point.(get up, get right, get down, get left) with
-          | true, true, false, false -> 'L'
-          | false, true, true, false -> 'F'
-          | false, false, true, true -> '7'
-          | true, false, false, true -> 'J'
-          | _ when blocked pcb pos -> '#'
-          | _ -> '.');
-        if snd pos = pcb.cols - 1 then print_newline ();
-        ())
+    |> Iter.flat_map_l (fun pos ->
+        let get d = get_conn pcb pos (Point.dir_move d pos) in
+        (List.assoc_opt ~eq:Stdlib.( = )
+           (List.filter get Point.dirs)
+           char_assoc_rev
+        |> Option.get_or ~default:(if blocked pcb pos then '#' else '.'))
+        :: (if snd pos = pcb.cols - 1 then [ '\n' ] else []))
+    |> Iter.iter (Format.pp_print_char fmt);
+    Format.pp_print_flush fmt ()
 end
 
 type t = Pcb.t
 
 let parse = Pcb.of_string
-let part_1 = Pcb.pp Format.stdout
-let part_2 = Pcb.pp Format.stdout
+
+(** assumes relation is symmetric *)
+let make_vars prefix if_const =
+  let tbl = Hashtbl.create 16 in
+
+  ( tbl,
+    fun a dir ->
+      let b = Point.dir_move dir a in
+      let a, b = if Stdlib.compare a b < 0 then (a, b) else (b, a) in
+      match if_const a b with
+      | Some x -> if x then Lp.Poly.one else Lp.Poly.zero
+      | None ->
+          Hashtbl.get_or_add tbl
+            ~f:(fun (a, b) ->
+              Printf.printf "making %s %s %s\n" prefix (Point.show a)
+                (Point.show b);
+              let name = prefix ^ string_of_int (Hashtbl.length tbl) in
+              Lp.Poly.var ~integer:true ~lb:0. ~ub:1. name)
+            ~k:(a, b) )
+
+let part_1 pcb =
+  let in_bounds2 a b = Pcb.in_bounds pcb a && Pcb.in_bounds pcb b in
+  let conn_tbl, get_conn =
+    make_vars "conn" (fun a b ->
+        match (in_bounds2 a b, Pcb.get_conn pcb a b) with
+        | false, _ -> Some false
+        | _, true -> Some true
+        | _ -> None)
+  in
+  let closed_tbl, get_closed =
+    make_vars "closed" (fun a b ->
+        match (in_bounds2 a b, Pcb.blocked2 pcb a b) with
+        | false, _ | _, true -> Some true
+        | _ -> None)
+  in
+
+  let cnstr =
+    Iter.product (Pcb.iter_coords pcb) (List.to_iter Point.dirs)
+    |> Iter.flat_map_l (fun (pos, d) ->
+        let sum_other f =
+          List.remove_one ~eq:Stdlib.( = ) d Point.dirs
+          |> List.map (f pos)
+          |> List.fold_left Lp.Poly.( ++ ) Lp.Poly.zero
+        in
+        let conn = get_conn pos d and closed = get_closed pos d in
+
+        let open Lp.Poly in
+        let open Lp.Cnstr in
+        let two = one ++ one in
+        let ( >=~ ) a b = a ++ one >~ b in
+        let ( <=~ ) a b = b >=~ a in
+        [
+          (* not both conn and closed *)
+          conn ++ closed <~ two;
+          (* at most two connections per position *)
+          conn ++ sum_other get_conn <=~ two;
+          (* if at least two other edges are closed, we must be connected *)
+          two *~ conn >=~ sum_other get_closed;
+          (* if at least two other edges are connected, we must be closed *)
+          two *~ closed >=~ sum_other get_conn;
+        ])
+    |> Iter.to_list
+  in
+  let objective =
+    Lp.Objective.minimize (Hashtbl.values_list conn_tbl |> Lp.Poly.concat_list)
+  in
+  let problem = Lp.Problem.make objective cnstr in
+  match Lp_glpk.solve problem with
+  | Error e -> print_endline e
+  | Ok (_, result) ->
+      result
+      |> Lp.PMap.iter (fun p x ->
+          Printf.printf "%s = %f\n" (Lp.Poly.to_string p) x)
+
+let part_2 inp = ()

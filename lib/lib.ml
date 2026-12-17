@@ -34,10 +34,15 @@ module Point = struct
         Iter.map (rotate_right %> rotate_right %> rotate_right) base;
       ]
 
+  type dir = Up | Right | Down | Left [@@deriving show]
+
   let up = (-1, 0)
   let right = rotate_right up
   let down = rotate_right right
   let left = rotate_right down
+  let dirs = [ Up; Right; Down; Left ]
+  let dir = function Up -> up | Right -> right | Down -> down | Left -> left
+  let dir_move d x = add (dir d) x
 end
 
 module PointSet : sig

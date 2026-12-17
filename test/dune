@@ -1,6 +1,14 @@
-(test
+(library
  (name test_aoc_2026)
- (libraries aoc_2026))
+ (libraries aoc_2026)
+ (inline_tests)
+ (preprocess
+  (pps
+   ppx_deriving.show
+   ppx_deriving.eq
+   ppx_deriving.ord
+   ppx_deriving.make
+   ppx_expect)))
 
 (cram
  (deps
