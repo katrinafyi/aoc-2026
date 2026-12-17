@@ -27,4 +27,6 @@ coord( 0..(rows-1) , 0..(cols-1) ).
 -conn(0..(rows-1),0,   left).
 -conn(0..(rows-1),cols-1,right).
 
-#show conn/3.
+known(R,C) :- 2 { conn(R,C,D) : dir(D)}, coord(R,C).
+
+#show known/2.
