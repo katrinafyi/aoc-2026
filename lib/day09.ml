@@ -54,15 +54,19 @@ module Pcb = struct
       (Iter.int_range ~start:0 ~stop:(rows - 1))
       (Iter.int_range ~start:0 ~stop:(cols - 1))
 
-  let pp_board fmt pcb =
+  let char_at =
     let char_assoc_rev = List.map Pair.swap char_assoc in
+    fun pcb pos ->
+      let get d = get_conn pcb pos (Point.dir_move d pos) in
+      let asd = List.filter get Point.dirs in
+      (* Printf.printf " %s len %d\n" (Point.show pos) (List.length asd); *)
+      (* List.iter (Point.show_dir %> print_endline) asd; *)
+      List.assoc_opt ~eq:Stdlib.( = ) asd char_assoc_rev
+
+  let pp_board fmt pcb =
     iter_coords pcb
     |> Iter.flat_map_l (fun pos ->
-        let get d = get_conn pcb pos (Point.dir_move d pos) in
-        let asd = List.filter get Point.dirs in
-        (* Printf.printf " %s len %d\n" (Point.show pos) (List.length asd); *)
-        (* List.iter (Point.show_dir %> print_endline) asd; *)
-        (List.assoc_opt ~eq:Stdlib.( = ) asd char_assoc_rev
+        (char_at pcb pos
         |> Option.get_or ~default:(if blocked pcb pos then '#' else '.'))
         :: (if snd pos = pcb.cols - 1 then [ '\n' ] else []))
     |> Iter.iter (Format.pp_print_char fmt);
@@ -72,6 +76,15 @@ end
 type t = Pcb.t
 
 let parse = Pcb.of_string
+
+let base_print_time = function
+  | '|' -> 2
+  | '-' -> 3
+  | 'F' -> 5
+  | '7' -> 7
+  | 'L' -> 11
+  | 'J' -> 13
+  | _ -> 0
 
 (** assumes relation is symmetric *)
 let make_vars prefix if_const =
@@ -153,7 +166,13 @@ let part_1 pcb =
       end);
 
   Pcb.pp_board Format.stdout pcb;
+
   (* Pcb.pp Format.stdout pcb; *)
-  ()
+  Pcb.iter_coords pcb
+  |> Iter.filter_map (fun (r, c) ->
+      Pcb.char_at pcb (r, c)
+      |> Option.map base_print_time
+      |> Option.map (( * ) (1 + r + (1000 * c))))
+  |> Iter.sum |> Printf.printf "%d\n"
 
 let part_2 inp = ()

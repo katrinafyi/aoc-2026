@@ -28,6 +28,7 @@ let%expect_test "basic" =
     F-7
     |#|
     L-J
+    50104
     |}]
 
 let%expect_test "example1" =
@@ -56,4 +57,5 @@ let%expect_test "example1" =
     INTEGER OPTIMAL SOLUTION FOUND
     F-7
     L-J
+    46069
     |}]
