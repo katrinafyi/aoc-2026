@@ -153,16 +153,16 @@ let part_1 pcb =
     Lp.Objective.minimize (Hashtbl.values_list conn_tbl |> Lp.Poly.concat_list)
   in
   let problem = Lp.Problem.make objective cnstr in
-  let solution = Lp_glpk.solve problem |> Result.get_ok' |> snd in
+  let solution = Lp_glpk.Milp.solve problem |> Result.get_ok' |> snd in
 
-  Iter.product (Pcb.iter_coords pcb) (List.to_iter Point.dirs)
-  |> Iter.iter2 (fun pos d ->
-      if in_bounds2 pos (Point.dir_move d pos) then begin
-        let x = Lp.compute_poly solution (get_conn pos d) in
+  Hashtbl.to_iter conn_tbl
+  |> Iter.iter2 (fun (p1, p2) poly ->
+      if in_bounds2 p1 p2 then begin
+        let x = Lp.compute_poly solution poly in
         (* let y = Lp.compute_poly solution (get_closed pos d) in *)
         (* Printf.printf "%s %5s : conn=%.0f clos=%.0f\n" (Point.show pos) *)
         (*   (Point.show_dir d) x y; *)
-        if x >. 0.5 then Pcb.set_conn pcb pos (Point.dir_move d pos)
+        if x >. 0.5 then Pcb.set_conn pcb p1 p2
       end);
 
   Pcb.pp_board Format.stdout pcb;
