@@ -7,16 +7,19 @@ module Pcb = struct
     rows : int; [@default 0]
     cols : int; [@default 0]
     blocked : PointSet.t; [@default PointSet.empty] [@opaque]
-    conns : (Point.t * Point.t, unit) Hashtbl.t;
-        [@default Hashtbl.create 16] [@opaque]
+    conns : (Point.t * Point.t, unit) Hashtbl.t; [@default Hashtbl.create 16]
   }
   [@@deriving show, make]
 
-  let set_conn pcb a b = (Hashtbl.replace pcb.conns) (a, b) ()
-  let get_conn pcb a b = List.exists (Hashtbl.mem pcb.conns) [ (a, b); (b, a) ]
+  let in_bounds { rows; cols } (r, c) = 0 <= r && r < rows && 0 <= c && c < cols
+  let set_conn pcb a b = Hashtbl.replace pcb.conns (a, b) ()
+
+  let get_conn pcb a b =
+    List.exists (Hashtbl.mem pcb.conns) [ (a, b); (b, a) ]
+    && in_bounds pcb a && in_bounds pcb b
+
   let blocked pcb a = PointSet.mem a pcb.blocked
   let blocked2 pcb a b = List.exists (blocked pcb) [ a; b ]
-  let in_bounds { rows; cols } (r, c) = 0 <= r && r < rows && 0 <= c && c < cols
 
   let char_assoc : (char * Point.dir list) list =
     [
@@ -42,7 +45,7 @@ module Pcb = struct
            | char ->
                List.to_iter (List.assoc ~eq:Char.equal char char_assoc)
                |> Iter.map (fun d -> (pos, Point.dir_move d pos))
-               |> Iter.iter (Fun.uncurry (set_conn pcb));
+               |> Iter.iter2 (set_conn pcb);
                pcb)
          (make ())
 
@@ -51,14 +54,15 @@ module Pcb = struct
       (Iter.int_range ~start:0 ~stop:(rows - 1))
       (Iter.int_range ~start:0 ~stop:(cols - 1))
 
-  let pp fmt pcb =
+  let pp_board fmt pcb =
     let char_assoc_rev = List.map Pair.swap char_assoc in
     iter_coords pcb
     |> Iter.flat_map_l (fun pos ->
         let get d = get_conn pcb pos (Point.dir_move d pos) in
-        (List.assoc_opt ~eq:Stdlib.( = )
-           (List.filter get Point.dirs)
-           char_assoc_rev
+        let asd = List.filter get Point.dirs in
+        (* Printf.printf " %s len %d\n" (Point.show pos) (List.length asd); *)
+        (* List.iter (Point.show_dir %> print_endline) asd; *)
+        (List.assoc_opt ~eq:Stdlib.( = ) asd char_assoc_rev
         |> Option.get_or ~default:(if blocked pcb pos then '#' else '.'))
         :: (if snd pos = pcb.cols - 1 then [ '\n' ] else []))
     |> Iter.iter (Format.pp_print_char fmt);
@@ -106,6 +110,7 @@ let part_1 pcb =
 
   let cnstr =
     Iter.product (Pcb.iter_coords pcb) (List.to_iter Point.dirs)
+    |> Iter.filter (fst %> Pcb.blocked pcb %> not)
     |> Iter.flat_map_l (fun (pos, d) ->
         let sum_other f =
           List.remove_one ~eq:Stdlib.( = ) d Point.dirs
@@ -139,10 +144,16 @@ let part_1 pcb =
 
   Iter.product (Pcb.iter_coords pcb) (List.to_iter Point.dirs)
   |> Iter.iter2 (fun pos d ->
-      let x = Lp.compute_poly solution (get_conn pos d) in
-      Printf.printf "%s %5s = %.1f\n" (Point.show pos) (Point.show_dir d) x;
-      if x >. 0.5 then Pcb.set_conn pcb pos (Point.dir_move d pos));
+      if in_bounds2 pos (Point.dir_move d pos) then begin
+        let x = Lp.compute_poly solution (get_conn pos d) in
+        (* let y = Lp.compute_poly solution (get_closed pos d) in *)
+        (* Printf.printf "%s %5s : conn=%.0f clos=%.0f\n" (Point.show pos) *)
+        (*   (Point.show_dir d) x y; *)
+        if x >. 0.5 then Pcb.set_conn pcb pos (Point.dir_move d pos)
+      end);
 
-  Pcb.pp Format.stdout pcb
+  Pcb.pp_board Format.stdout pcb;
+  (* Pcb.pp Format.stdout pcb; *)
+  ()
 
 let part_2 inp = ()

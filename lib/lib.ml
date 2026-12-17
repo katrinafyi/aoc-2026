@@ -34,7 +34,7 @@ module Point = struct
         Iter.map (rotate_right %> rotate_right %> rotate_right) base;
       ]
 
-  type dir = Up | Right | Down | Left [@@deriving show]
+  type dir = Up | Right | Down | Left [@@deriving show { with_path = false }]
 
   let up = (-1, 0)
   let right = rotate_right up
