@@ -24,6 +24,8 @@ module Pcb = struct
       ('L', [ Up; Right ]);
       ('7', [ Down; Left ]);
       ('J', [ Up; Left ]);
+      ('|', [ Up; Down ]);
+      ('-', [ Right; Left ]);
     ]
 
   let of_string =
@@ -80,8 +82,8 @@ let make_vars prefix if_const =
       | None ->
           Hashtbl.get_or_add tbl
             ~f:(fun (a, b) ->
-              Printf.printf "making %s %s %s\n" prefix (Point.show a)
-                (Point.show b);
+              (* Printf.printf "making %s %s %s\n" prefix (Point.show a) *)
+              (*   (Point.show b); *)
               let name = prefix ^ string_of_int (Hashtbl.length tbl) in
               Lp.Poly.var ~integer:true ~lb:0. ~ub:1. name)
             ~k:(a, b) )
@@ -133,11 +135,14 @@ let part_1 pcb =
     Lp.Objective.minimize (Hashtbl.values_list conn_tbl |> Lp.Poly.concat_list)
   in
   let problem = Lp.Problem.make objective cnstr in
-  match Lp_glpk.solve problem with
-  | Error e -> print_endline e
-  | Ok (_, result) ->
-      result
-      |> Lp.PMap.iter (fun p x ->
-          Printf.printf "%s = %f\n" (Lp.Poly.to_string p) x)
+  let solution = Lp_glpk.solve problem |> Result.get_ok' |> snd in
+
+  Iter.product (Pcb.iter_coords pcb) (List.to_iter Point.dirs)
+  |> Iter.iter2 (fun pos d ->
+      let x = Lp.compute_poly solution (get_conn pos d) in
+      Printf.printf "%s %5s = %.1f\n" (Point.show pos) (Point.show_dir d) x;
+      if x >. 0.5 then Pcb.set_conn pcb pos (Point.dir_move d pos));
+
+  Pcb.pp Format.stdout pcb
 
 let part_2 inp = ()
