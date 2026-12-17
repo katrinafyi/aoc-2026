@@ -116,13 +116,7 @@ let sanitise =
     | '-' -> 'm'
     | _ -> '_')
 
-let make_name prefix p1 p2 =
-  let p p = "p_" ^ sanitise (Point.show p) in
-  let p1, p2 = (p p1, p p2) in
-  let p1, p2 = if String.compare p1 p2 < 0 then (p1, p2) else (p2, p1) in
-  Printf.sprintf "%s(%s,%s)" prefix p1 p2
-
-let make_name_d prefix p1 d = make_name prefix p1 (Point.dir_move d p1)
+let make_name_d prefix (r,c) d = Printf.sprintf "%s(%d,%d,%s)" prefix r c (Point.show_dir d |> String.lowercase_ascii)
 
 let part_1 pcb =
   let get_conn = make_name_d "conn" and get_closed = make_name_d "-conn" in
