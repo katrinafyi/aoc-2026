@@ -17,8 +17,8 @@ dir(up; down; left; right).
 conn(R,C,D) :- 2 { -conn(R,C,D2) : dir(D2), D2 != D }, dir(D), coord(R,C).
 -conn(R,C,D) :- 2 { conn(R,C,D2) : dir(D2), D2 != D }, dir(D), coord(R,C).
 
-#const rows=2.
-#const cols=102.
+#const rows=150.
+#const cols=150.
 coord( 0..(rows-1) , 0..(cols-1) ).
 
 -conn(0,   0..(cols-1),up).
