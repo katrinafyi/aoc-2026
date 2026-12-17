@@ -6,7 +6,7 @@ type t = { seed : string; start : int; len : int } [@@deriving show]
 
 let parse =
   Iter.intersperse "\n" %> Iter.concat_str %> fun s ->
-  Scanf.sscanf s "%_s@: %[a-z] %_s@: %d %_s@: %d" (fun seed start len ->
+  Scanf.sscanf s "%_s@: %[a-z]   %_s@: %d   %_s@: %d" (fun seed start len ->
       let start = start - 1 in
       { seed; start; len })
 
