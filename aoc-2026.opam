@@ -17,7 +17,9 @@ depends: [
   "iter"
   "zarith"
   "ppx_deriving"
+  "ppx_expect"
   "lacaml"
+  "lp-glpk"
   "odoc" {with-doc}
 ]
 build: [

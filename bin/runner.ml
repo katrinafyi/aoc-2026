@@ -10,6 +10,7 @@ let days : (string * (module Aoc_2026.Sig.Day)) list =
     ("6", (module Aoc_2026.Day06));
     ("7", (module Aoc_2026.Day07));
     ("8", (module Aoc_2026.Day08));
+    ("9", (module Aoc_2026.Day09));
   ]
 
 let day_chosen = ref []

@@ -33,6 +33,11 @@ module Point = struct
         Iter.map (rotate_right %> rotate_right) base;
         Iter.map (rotate_right %> rotate_right %> rotate_right) base;
       ]
+
+  let up = (-1, 0)
+  let right = rotate_right up
+  let down = rotate_right right
+  let left = rotate_right down
 end
 
 module PointSet : sig

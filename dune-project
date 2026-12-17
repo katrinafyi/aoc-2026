@@ -25,7 +25,9 @@
           iter
           zarith
           ppx_deriving
-          lacaml)
+          ppx_expect
+          lacaml
+          lp-glpk)
  (tags
   ("add topics" "to describe" your project)))
 
