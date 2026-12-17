@@ -6,7 +6,7 @@ type t = { seed : string; start : int; len : int } [@@deriving show]
 
 let parse =
   Iter.intersperse "\n" %> Iter.concat_str %> fun s ->
-  Scanf.sscanf s "%_s@: %s@\n%_s@: %d %_s@: %d" (fun seed start len ->
+  Scanf.sscanf s "%_s@: %[a-z] %_s@: %d %_s@: %d" (fun seed start len ->
       let start = start - 1 in
       { seed; start; len })
 
@@ -19,10 +19,9 @@ let triangular n = n * (n + 1) / 2
 let triangular_root_rem x =
   let root =
     let x = float_of_int x in
-    (sqrt ((8. *. x) +. 1.) -. 1.) /. 2.
+    int_of_float ((sqrt ((8. *. x) +. 1.) -. 1.) /. 2.)
   in
-  let floor_root = int_of_float root in
-  (floor_root, x - triangular floor_root)
+  (root, x - triangular root)
 
 (** Sequence without reversing of copied chunks: {:https://oeis.org/A051162}.
     Sequence {i with} reversing of chunks: {:https://oeis.org/A294317}. *)
